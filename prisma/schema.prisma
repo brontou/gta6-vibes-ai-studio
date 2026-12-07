@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── GTA 6 Vibes AI Studio ────────────────────────────────────────────────
+
+model Video {
+  id          String   @id @default(cuid())
+  filename    String
+  path        String
+  sha256      String   @unique
+  sourceUrl   String? // YouTube or other remote source when imported via URL
+  durationSec Float    @default(0)
+  width       Int      @default(0)
+  height      Int      @default(0)
+  fps         Float    @default(0)
+  sizeMb      Float    @default(0)
+  // imported | processing | analyzed | failed
+  status      String   @default("imported")
+  createdAt   DateTime @default(now())
+
+  // ── External object storage (Filebase S3 / Cloudflare R2) ──
+  storageKey        String?    // object key in the bucket (null = never uploaded)
+  storageStatus     String     @default("none") // none | pending | uploading | uploaded | failed
+  storageUploadedAt DateTime?
+  storageError      String?
+
+  jobs       Job[]
+  candidates Candidate[]
+  clips      Clip[]
+}
+
+model Job {
+  id        String   @id @default(cuid())
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  // pipeline | youtube_download
+  kind      String   @default("pipeline")
+  // running | completed | failed | interrupted
+  status    String   @default("running")
+  stage     String   @default("queued")
+  progress  Int      @default(0)
+  message   String   @default("")
+  error     String?
+  stagesLog String   @default("[]") // JSON array of {stage, progress, message, ts}
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Candidate {
+  id             String   @id @default(cuid())
+  videoId        String
+  video          Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  startSec       Float
+  endSec         Float
+  framePath      String
+  heuristicScore Int      @default(0)
+  glmScore       Int?
+  glmReason      String?
+  finalScore     Float    @default(0)
+  selected       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([videoId])
+}
+
+model Clip {
+  id          String   @id @default(cuid())
+  videoId     String
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  startSec    Float
+  endSec      Float
+  path        String
+  thumbPath   String
+  title       String   @default("")
+  description String   @default("")
+  hashtags    String   @default("[]") // JSON string array
+  score       Float    @default(0)
+  // pending | approved | rejected
+  status      String   @default("pending")
+  youtubeId   String?  // YouTube video id after publishing
+  publishedAt DateTime?
+  scheduledAt DateTime? // when set: publish automatically at this time (scheduler)
+  audience    String?  // audience targeting pack: "international" | "arabic"
+  createdAt   DateTime @default(now())
+
+  @@index([videoId])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+/* 💗 GTA VI ROMANCE — isolated module with its own clips + own channel */
+model RomanceClip {
+  id          String   @id @default(cuid())
+  videoId     String
+  startSec    Float
+  endSec      Float
+  path        String
+  thumbPath   String
+  title       String   @default("")
+  description String   @default("")
+  hashtags    String   @default("[]") // JSON string array
+  score       Float    @default(0) // romance score 0-100
+  glmReason   String?  // why the AI chose this moment
+  // pending | approved | rejected
+  status      String   @default("pending")
+  youtubeId   String?
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([videoId])
+}
+
+model RomanceRun {
+  id        String   @id @default(cuid())
+  sourceUrl String   @default("")
+  title     String   @default("")
+  channel   String   @default("")
+  // running | processing | completed | failed
+  status    String   @default("running")
+  stage     String   @default("search")
+  message   String   @default("")
+  videoId   String?
+  published Int      @default(0)
+  log       String   @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HuntRun {
+  id          String   @id @default(cuid())
+  sourceUrl   String   @default("")
+  title       String   @default("")
+  channel     String   @default("")
+  views       Int      @default(0)
+  durationSec Float    @default(0)
+  // running (search/download) | processing (pipeline) | completed | failed
+  status      String   @default("running")
+  stage       String   @default("search") // search | download | pipeline | publish | done
+  message     String   @default("")
+  videoId     String?
+  approved    Int      @default(0) // shorts auto-approved
+  published   Int      @default(0) // shorts auto-published
+  log         String   @default("[]") // JSON array of {ts, msg}
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
