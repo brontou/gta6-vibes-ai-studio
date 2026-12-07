@@ -61,4 +61,4 @@ server.log
 /.agents/
 /.zscripts/
 /examples/
-/db/*.db-journal
+/db/*.db-journalstorage/
