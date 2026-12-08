@@ -242,3 +242,97 @@ export const FALLBACK_ROMANCE_METADATA: ClipMetadata = {
   description: "لحظة حب وحنين من قصص GTA 6 الرومانسية — من قناة GTA VI Romance.",
   hashtags: ["#GTARomance", "#GTAVI", "#Shorts", "#LoveStory", "#رومانسية"],
 };
+
+/* ── GTA VI TIPS: comparison / glitch / mission / wow-content evaluation ── */
+
+export async function evaluateTipsFrames(
+  frames: { index: number; framePath: string }[],
+  settings: StudioSettings
+): Promise<FrameEvaluation[] | null> {
+  if (!settings.aiEnabled || frames.length === 0) return null;
+  try {
+    const zai = await getClient();
+    const content: Array<
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string } }
+    > = [
+      {
+        type: "text",
+        text: `Rate these ${frames.length} GTA 6 frames for TIPS/TUTORIAL value, 0-100 each. High = gameplay clearly showing a COMPARISON (GTA 6 vs GTA 5, side-by-side UI/graphics), a GLITCH/BUG (funny physics, floating cars, broken animations), or a MISSION/WALKTHROUGH moment (objective markers, map, tutorial prompts). Low = menus, loading screens, talking heads, static shots.`,
+      },
+    ];
+    for (const f of frames) {
+      const b64 = fs.readFileSync(f.framePath).toString("base64");
+      content.push({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}` } });
+    }
+    const res = await zai.chat.completions.createVision({
+      model: settings.glmVisionModel,
+      messages: [
+        { role: "system", content: "أنت خبير GTA يقيّم قيمة المحتوى التعليمي والترفيهي للشورتس. أجب ONLY بصيغة JSON: {\"evaluations\":[{\"index\":0,\"score\":0,\"reason\":\"...\"}]}" },
+        { role: "user", content },
+      ],
+    });
+    const raw: string = res?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonBlock<{ evaluations: FrameEvaluation[] }>(raw);
+    if (parsed?.evaluations?.length) {
+      return parsed.evaluations
+        .filter((e) => typeof e.index === "number" && typeof e.score === "number")
+        .map((e) => ({
+          index: e.index,
+          score: Math.max(0, Math.min(100, Math.round(e.score))),
+          reason: String(e.reason ?? "").slice(0, 300),
+        }));
+    }
+    return null;
+  } catch (err) {
+    console.warn("[glm] tips evaluation unavailable:", (err as Error).message);
+    return null;
+  }
+}
+
+const TIPS_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة "GTA VI TIPS" — قناة تعليمية-ترفيهية عن GTA 6.
+المحتوى: الفروقات بين GTA 6 و GTA 5، الكليتشات والباغات، شروحات المهام (كيفاش ديرهم)، الأسرار والأماكن.
+اكتب بالعربية الدارجة الجذابة — العنوان والوصف بالعربية حصراً.
+أسلوبك: عملي، سريع، مباشر — كأنك كتشرح لصاحبك. استعمل أرقام وحقيقي لا مبالغات فارغة.
+أجب ONLY بصيغة JSON صحيحة، بلا markdown:
+{"title":"بالعربية، حد أقصى 60 حرف، فيه رقم أو فائدة واضحة","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTATips","..."]}
+الهاشتاغات: 5-8، يجب دائما إضافة #GTATips و #GTAVI، ومواضيعية مثل #Shorts #GTAVS #كليتش #مهام.`;
+
+export async function generateTipsMetadata(
+  clipContext: string,
+  settings: StudioSettings
+): Promise<ClipMetadata | null> {
+  if (!settings.aiEnabled) return null;
+  try {
+    const zai = await getClient();
+    const res = await zai.chat.completions.create({
+      model: settings.glmTextModel,
+      messages: [
+        { role: "system", content: TIPS_METADATA_SYSTEM_PROMPT },
+        { role: "user", content: clipContext },
+      ],
+      temperature: 0.8,
+    });
+    const raw: string = res?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonBlock<Partial<ClipMetadata>>(raw);
+    if (parsed?.title) {
+      return {
+        title: String(parsed.title).slice(0, 100),
+        description: String(parsed.description ?? "").slice(0, 500),
+        hashtags: Array.isArray(parsed.hashtags)
+          ? parsed.hashtags.slice(0, 8).map((h) => String(h))
+          : ["#GTATips", "#GTAVI", "#Shorts", "#GTAVSGTAV", "#كليتش"],
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn("[glm] tips metadata unavailable:", (err as Error).message);
+    return null;
+  }
+}
+
+export const FALLBACK_TIPS_METADATA: ClipMetadata = {
+  title: "شوف الفرق بين GTA 6 و GTA 5 🔥",
+  description: "لحظة تعليمية من GTA 6 — فروقات، كليتشات وشروحات المهام — من قناة GTA VI TIPS.",
+  hashtags: ["#GTATips", "#GTAVI", "#Shorts", "#GTAVSGTAV", "#كليتش"],
+};

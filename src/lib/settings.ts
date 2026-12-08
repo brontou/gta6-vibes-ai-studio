@@ -47,6 +47,18 @@ export interface StudioSettings {
   romanceYtClientSecret: string;
   romanceYtRefreshToken: string;
   romanceYtPrivacy: "public" | "unlisted" | "private";
+  romanceQueries: string; // JSON string array — YouTube search queries (love keywords)
+  // ── GTA VI TIPS (channel #3, isolated) ──
+  tipsEnabled: boolean;
+  tipsQueries: string; // JSON string array of YouTube search queries
+  tipsMaxShorts: number;
+  tipsMinScore: number;
+  tipsAutoPublish: boolean;
+  tipsYtClientId: string;
+  tipsYtClientSecret: string;
+  tipsYtRefreshToken: string;
+  tipsYtPrivacy: "public" | "unlisted" | "private";
+  tipsKickChannels: string; // comma-separated Kick channels playing GTA VI
   romanceMaxShorts: number;          // top N romance shorts per analysis
   romanceMinScore: number;           // minimum romance score (0-100) to publish
   romanceAutoPublish: boolean;       // publish at once vs manual approve
@@ -95,6 +107,31 @@ const DEFAULTS: StudioSettings = {
   romanceYtClientSecret: "",
   romanceYtRefreshToken: "",
   romanceYtPrivacy: "public",
+  romanceQueries: JSON.stringify([
+    "GTA 6 love scene",
+    "GTA 6 romantic moments",
+    "GTA 6 love story cutscene",
+    "GTA VI romance Lucia Jason",
+    "GTA 6 kiss scene",
+  ]),
+  tipsEnabled: false,
+  tipsQueries: JSON.stringify([
+    "GTA 6 vs GTA 5 differences",
+    "GTA VI vs GTA V comparison",
+    "GTA 6 glitches funny",
+    "GTA 6 bug compilation",
+    "GTA 6 mission walkthrough how to",
+    "GTA 6 tips and tricks",
+    "GTA 6 secret locations",
+  ]),
+  tipsMaxShorts: 4,
+  tipsMinScore: 70,
+  tipsAutoPublish: true,
+  tipsYtClientId: "",
+  tipsYtClientSecret: "",
+  tipsYtRefreshToken: "",
+  tipsYtPrivacy: "public",
+  tipsKickChannels: "dtanmanb,picnickbasket,yassplaystv",
   romanceMaxShorts: 4,
   romanceMinScore: 55,
   romanceAutoPublish: true,

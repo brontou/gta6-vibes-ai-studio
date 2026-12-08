@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import {
-  runRomanceCycle, romanceBusy, romanceConnected, romanceChannelInfo,
+  runRomanceCycle, runRomanceSearchCycle, romanceBusy, romanceConnected, romanceChannelInfo,
   romanceCreds, romanceTick, ensureYtDlpRomance,
 } from "@/lib/romance";
 import type { StudioSettings } from "@/lib/settings";
@@ -27,6 +27,7 @@ export const dynamic = "force-dynamic";
 const ROMANCE_KEYS: (keyof StudioSettings)[] = [
   "romanceEnabled", "romanceKickChannels", "romanceMaxShorts",
   "romanceMinScore", "romanceAutoPublish", "romanceYtPrivacy", "hunterDownloadMinutes",
+  "romanceQueries",
 ] as const;
 
 export async function GET() {
@@ -56,6 +57,14 @@ export async function POST(request: Request) {
   };
   const settings = await getSettings();
   switch (body.action) {
+    case "search-hunt": {
+      // phase 1: YouTube search with love keywords → romance pipeline
+      if (romanceBusy()) return NextResponse.json({ error: "Romance pipeline خدام دابا" }, { status: 409 });
+      const busyMain = await db.job.findFirst({ where: { status: "running", kind: { in: ["pipeline", "romance", "tips"] } } });
+      if (busyMain) return NextResponse.json({ error: "شي pipeline آخر خدام — تسناه يسالي" }, { status: 409 });
+      const r = await runRomanceSearchCycle(settings);
+      return NextResponse.json({ ok: r.ok, runId: r.runId });
+    }
     case "hunt-now": {
       if (romanceBusy()) return NextResponse.json({ error: "Romance pipeline خدام دابا" }, { status: 409 });
       const busyMain = await db.job.findFirst({ where: { status: "running", kind: "pipeline" } });

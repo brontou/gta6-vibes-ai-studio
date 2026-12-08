@@ -136,6 +136,45 @@ model RomanceRun {
   updatedAt DateTime @updatedAt
 }
 
+model TipsRun {
+  id        String   @id @default(cuid())
+  sourceUrl String   @default("")
+  title     String   @default("")
+  channel   String   @default("")
+  query     String   @default("") // which search query found it
+  // running | processing | completed | failed
+  status    String   @default("running")
+  stage     String   @default("search")
+  message   String   @default("")
+  videoId   String?
+  published Int      @default(0)
+  log       String   @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TipsClip {
+  id          String   @id @default(cuid())
+  videoId     String
+  startSec    Float
+  endSec      Float
+  path        String
+  thumbPath   String
+  title       String   @default("")
+  description String   @default("")
+  hashtags    String   @default("[]") // JSON string array
+  score       Float    @default(0) // tips score 0-100
+  glmReason   String?  // why the AI chose this moment
+  // pending | approved | rejected
+  status      String   @default("pending")
+  youtubeId   String?
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([videoId])
+}
+
 model HuntRun {
   id          String   @id @default(cuid())
   sourceUrl   String   @default("")

@@ -158,6 +158,90 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
   }
 }
 
+
+/* ── YouTube love-keyword search cycle (phase 1 of the romance plan) ───── */
+
+export async function runRomanceSearchCycle(settings: StudioSettings): Promise<{ runId: string; ok: boolean }> {
+  const { searchYouTube } = await import("@/lib/tips"); // yt-dlp search helper (no circular deps)
+  const run = await db.romanceRun.create({
+    data: { status: "running", stage: "search", message: "كنقلب على فيديوهات love فـ YouTube…" },
+  });
+  const log = async (msg: string) => {
+    const r = await db.romanceRun.findUnique({ where: { id: run.id } });
+    const arr: { ts: string; msg: string }[] = JSON.parse(r?.log || "[]");
+    arr.push({ ts: new Date().toISOString(), msg });
+    await db.romanceRun.update({ where: { id: run.id }, data: { log: JSON.stringify(arr.slice(-60)) } }).catch(() => undefined);
+  };
+  try {
+    const queries: string[] = (() => {
+      try { return JSON.parse(settings.romanceQueries || "[]"); } catch { return []; }
+    })().filter((q) => typeof q === "string" && q.trim());
+    if (queries.length === 0) {
+      await db.romanceRun.update({ where: { id: run.id }, data: { status: "failed", message: "ماكاينش كلمات مفتاحية love فالإعدادات" } });
+      return { runId: run.id, ok: false };
+    }
+    const imported = new Set(
+      (await db.video.findMany({ select: { sourceUrl: true } })).map((v) => v.sourceUrl).filter(Boolean)
+    );
+    const start = Math.floor(Math.random() * queries.length);
+    for (let i = 0; i < queries.length; i++) {
+      const q = queries[(start + i) % queries.length];
+      try {
+        const results = await searchYouTube(q, 8);
+        await log(`البحث: "${q}" — ${results.length} نتائج`);
+        const cand = results.find((v) => !imported.has(v.url) && v.durationSec >= 180 && v.durationSec <= 7200);
+        if (!cand) continue;
+        await db.romanceRun.update({
+          where: { id: run.id },
+          data: { stage: "download", sourceUrl: cand.url, title: cand.title, message: `كنحمل: ${cand.title.slice(0, 60)}` },
+        });
+        await log(`تحميل (⚡ YouTube): ${cand.title.slice(0, 80)}`);
+        const r = await fetch(`${BASE}/api/youtube/import`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: cand.url, maxMinutes: Math.min(settings.hunterDownloadMinutes, 12), romance: true }),
+        }).catch(() => null);
+        if (r && r.ok) {
+          const d = (await r.json().catch(() => ({}))) as { videoId?: string };
+          if (d.videoId && (await waitForHandoff(d.videoId)) === "failed") {
+            await log("فشل التحميل — كنجرب التالي");
+            continue;
+          }
+          await db.romanceRun.update({
+            where: { id: run.id },
+            data: { status: "processing", stage: "pipeline", videoId: d.videoId ?? null, message: "كنتسناو التحليل الرومانسي…" },
+          });
+          await log("الاستيراد بدى ✅ — pipeline الرومانسية أوتوماتيك");
+          return { runId: run.id, ok: true };
+        }
+        const err = r ? await r.json().catch(() => ({})) : {};
+        await log(`فشل الاستيراد: ${String(err.error ?? "").slice(0, 120)}`);
+      } catch (e) {
+        await log(`فشل البحث "${q}": ${(e as Error).message.slice(0, 120)}`);
+      }
+    }
+    await db.romanceRun.update({ where: { id: run.id }, data: { status: "completed", stage: "done", message: "ماكاينش نتيجة مناسبة بكلمات love — نحولو للخطة B (TIPS)" } });
+    return { runId: run.id, ok: false };
+  } catch (e) {
+    await db.romanceRun.update({ where: { id: run.id }, data: { status: "failed", message: (e as Error).message } });
+    return { runId: run.id, ok: false };
+  }
+}
+
+
+/* ── wait until import hands off to a pipeline (or fails) ─────────────── */
+async function waitForHandoff(videoId: string, timeoutMs = 240_000): Promise<"ok" | "failed"> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const jobs = await db.job.findMany({ where: { videoId }, orderBy: { createdAt: "desc" }, take: 3 });
+    if (jobs.some((j) => j.status === "failed")) return "failed";
+    const pipe = jobs.find((j) => ["romance", "tips", "pipeline"].includes(j.kind));
+    if (pipe && (pipe.status === "running" || pipe.status === "queued")) return "ok";
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  return "failed";
+}
+
 /* ── ROMANCE PIPELINE: probe → frames → GLM romance → cut → publish ───── */
 
 export async function runRomancePipeline(videoId: string, jobId: string): Promise<void> {
