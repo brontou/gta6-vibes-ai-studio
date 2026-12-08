@@ -69,12 +69,13 @@ async function kickChannelVods(channel: string): Promise<{ id: string; url: stri
     { timeout: 120_000 }
   );
   return stdout
-    .split("\n")
+    .split(/\n|\\n/) // yt-dlp may print real or literal newlines
     .filter(Boolean)
     .map((line) => {
-      const [id, dur, ...t] = line.split("\t");
-      return { id, url: `https://kick.com/${channel}/videos/${id}`, title: (t.join("\t") || "").slice(0, 180), durationSec: Number(dur) || 0 };
-    });
+      const [id, dur, ...t] = line.split(/\t|\\t/); // yt-dlp may print real or literal tabs
+      return { id: id.trim(), url: `https://kick.com/${channel}/videos/${id.trim()}`, title: (t.join(" ") || "").slice(0, 180), durationSec: Number(dur) || 0 };
+    })
+    .filter((v) => /^[0-9a-f-]{36}$/.test(v.id) && v.durationSec > 60); // skip live/junk entries
 }
 
 /* ── one romance hunt cycle: newest VOD → import with romance flag ────── */
@@ -98,7 +99,7 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
       await db.romanceRun.update({ where: { id: run.id }, data: { status: "failed", message: "yt-dlp ماشي موجود" } });
       return { runId: run.id, ok: false };
     }
-    const channels = settings.romanceKickChannels.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 5);
+    const channels = settings.romanceKickChannels.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12); // support 10+ channels per hunt cycle
     const imported = new Set(
       (await db.video.findMany({ select: { sourceUrl: true } })).map((v) => v.sourceUrl).filter(Boolean)
     );
@@ -130,10 +131,14 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
     });
     await log(`تحميل (⚡ Kick/${cand.channel}): ${cand.title.slice(0, 80)}`);
 
+    // skip intros: sample the MIDDLE of long VODs where actual RP romance happens
+    const startMin = cand.durationSec > 1800
+      ? Math.floor(cand.durationSec * (0.25 + Math.random() * 0.35) / 60)
+      : 0;
     const r = await fetch(`${BASE}/api/youtube/import`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: cand.url, maxMinutes: settings.hunterDownloadMinutes, romance: true }),
+      body: JSON.stringify({ url: cand.url, maxMinutes: settings.hunterDownloadMinutes, startMinutes: startMin, romance: true }),
     }).catch(() => null);
     if (r && r.ok) {
       const d = (await r.json().catch(() => ({}))) as { videoId?: string };

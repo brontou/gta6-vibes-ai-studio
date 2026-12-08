@@ -54,6 +54,7 @@ function kickYtDlpBaseArgs(): string[] {
     "--add-header", "Referer:https://kick.com/",
     "--add-header", "Origin:https://kick.com",
     "--add-header", "Accept-Language:en-US,en;q=0.9,ar;q=0.8",
+    "--impersonate", "chrome", // Cloudflare 403 fix — verified working
   ];
   const cookies = kickCookiesFile();
   if (cookies) args.push("--cookies", cookies);

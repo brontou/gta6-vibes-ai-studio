@@ -169,6 +169,7 @@ export interface DownloadOptions {
   cookiesFile?: string | null;
   maxHeight?: number; // default 1080
   maxMinutes?: number; // grab only the FIRST N minutes (--download-sections fast remux)
+  startMinutes?: number; // offset into the stream (mid-stream hunting)
   onProgress?: (p: DownloadProgress, rawLine: string) => void;
   onLog?: (line: string) => void;
   signal?: AbortSignal;
@@ -206,7 +207,10 @@ export function downloadYouTubeVideo(opts: DownloadOptions): Promise<DownloadRes
   // plain sections remux is ~10x faster and frame-accurate enough.
   if (opts.maxMinutes && opts.maxMinutes > 0) {
     const mm = Math.floor(opts.maxMinutes);
-    const end = `*00:00:00-${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}:00`;
+    const startMin = Math.max(0, Math.floor(opts.startMinutes ?? 0));
+    const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
+    // startMinutes lets hunters skip stream intros and grab mid-stream RP
+    const end = `*${fmt(startMin)}-${fmt(startMin + mm)}`;
     args.push("--download-sections", end);
   }
   args.push(opts.url);

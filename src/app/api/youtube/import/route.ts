@@ -44,8 +44,8 @@ async function updateJob(jobId: string, patch: Partial<{ stage: string; progress
  * - Refuses private/premium/members-only/currently-live sources.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { url?: string; liveMinutes?: number; liveParts?: number; maxMinutes?: number; romance?: boolean };
-  const { url, romance } = body;
+  const body = (await request.json().catch(() => ({}))) as { url?: string; liveMinutes?: number; liveParts?: number; maxMinutes?: number; startMinutes?: number; romance?: boolean };
+  const { url, romance, startMinutes } = body;
   if (!url) return NextResponse.json({ error: "No URL provided" }, { status: 400 });
 
   // ── Resolve source: YouTube first, then Kick (VOD / clip / live) ──
@@ -265,6 +265,7 @@ export async function POST(request: Request) {
         outDir: tmpDir,
         cookiesFile,
         maxMinutes: body.maxMinutes && body.maxMinutes > 0 ? body.maxMinutes : undefined,
+        startMinutes: body.startMinutes && body.startMinutes > 0 ? Math.floor(body.startMinutes) : undefined,
         onProgress: (p: DownloadProgress, raw: string) => {
           if (throttled("dl", p.percent)) {
             void updateJob(job.id, {
