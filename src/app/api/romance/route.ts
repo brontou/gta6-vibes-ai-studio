@@ -76,12 +76,15 @@ export async function POST(request: Request) {
       }
       try {
         const { publishShortCreds } = await import("@/lib/youtubePublish");
+        const { lintTitle, clampTitle } = await import("@/lib/titleLint");
         let tags: string[] = [];
         try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
         if (!tags.includes("#Shorts")) tags.push("#Shorts");
+        const lint = lintTitle(clip.title || "");
+        const safeTitle = lint.ok ? (clip.title || "لحظة رومانسية من GTA 6 💗") : clampTitle(clip.title || "لحظة رومانسية من GTA 6 💗");
         const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
           filePath: clip.path,
-          title: clip.title || "لحظة رومانسية من GTA 6 💗",
+          title: safeTitle,
           description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
           tags: tags.map((t) => t.replace(/^#/, "")),
           privacy: settings.romanceYtPrivacy,

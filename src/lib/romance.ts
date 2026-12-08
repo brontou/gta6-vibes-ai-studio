@@ -298,9 +298,11 @@ export async function runRomancePipeline(videoId: string, jobId: string): Promis
           let tags: string[] = [];
           try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
           if (!tags.includes("#Shorts")) tags.push("#Shorts");
+          const { lintTitle: _lt, clampTitle: _ct } = await import("@/lib/titleLint");
+          const _lint = _lt(clip.title || "");
           const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
             filePath: clip.path,
-            title: clip.title || "لحظة رومانسية من GTA 6 💗",
+            title: _lint.ok ? (clip.title || "لحظة رومانسية من GTA 6 💗") : _ct(clip.title || "لحظة رومانسية من GTA 6 💗"),
             description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
             tags: tags.map((t) => t.replace(/^#/, "")),
             privacy: settings.romanceYtPrivacy,

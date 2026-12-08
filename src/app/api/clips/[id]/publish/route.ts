@@ -68,10 +68,15 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
     }
     const tags = meta.hashtags;
     if (!tags.includes("#Shorts")) tags.push("#Shorts");
+    const { clampTitle } = await import("@/lib/titleLint");
+    const lint = (await import("@/lib/titleLint")).lintTitle(meta.title || "");
+    if (!lint.ok) {
+      console.log("[title-lint]", meta.title, "->", lint.issues.join("; "));
+    }
 
     const { youtubeId } = await publishShort(settings, {
       filePath: clip.path,
-      title: meta.title || "GTA 6 VIBES Short",
+      title: clampTitle(meta.title || "GTA 6 VIBES Short"),
       description: meta.description || `${meta.title}\n\n${tags.join(" ")}`,
       tags: tags.map((t) => t.replace(/^#/, "")),
       privacy: settings.ytPrivacy,
