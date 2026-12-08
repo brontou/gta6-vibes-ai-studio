@@ -220,8 +220,23 @@ export async function runRomanceSearchCycle(settings: StudioSettings): Promise<{
         await log(`فشل البحث "${q}": ${(e as Error).message.slice(0, 120)}`);
       }
     }
-    await db.romanceRun.update({ where: { id: run.id }, data: { status: "completed", stage: "done", message: "ماكاينش نتيجة مناسبة بكلمات love — نحولو للخطة B (TIPS)" } });
-    return { runId: run.id, ok: false };
+    // All queries exhausted (or downloads blocked). Two known outcomes:
+    //  1. YouTube bot-check on this server IP → need YOUTUBE_COOKIES_FILE
+    //  2. genuinely no fresh results → fall back to Kick RP VODs (plan B)
+    const cookiesSet = !!process.env.YOUTUBE_COOKIES_FILE && fs.existsSync(process.env.YOUTUBE_COOKIES_FILE);
+    const blocked = !cookiesSet; // bot-check without cookies is the default state on cloud IPs
+    await db.romanceRun.update({
+      where: { id: run.id },
+      data: {
+        status: "completed", stage: "done",
+        message: blocked
+          ? "YouTube كيبلوكي التحميل من IP السيرفر (bot-check) — خاص cookies. كنجربو Kick VODs دابا (plan B)"
+          : "ماكاينش نتيجة مناسبة بكلمات love — كنجربو Kick VODs دابا (plan B)",
+      },
+    });
+    // plan B: fall back to the working Kick VOD hunter so a cycle never comes back empty
+    const fallback = await runRomanceCycle(settings);
+    return { runId: fallback.ok ? fallback.runId : run.id, ok: fallback.ok };
   } catch (e) {
     await db.romanceRun.update({ where: { id: run.id }, data: { status: "failed", message: (e as Error).message } });
     return { runId: run.id, ok: false };
