@@ -127,14 +127,19 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
         await log(`فشل البحث فـ Twitch/${ch}: ${(e as Error).message.slice(0, 120)}`);
       }
     }
-    all.sort((a, b) => b.durationSec - a.durationSec); // longest first = most material
-    await log(`لقيت ${all.length} VOD جديد (${channels.length} Kick + ${twitchChannels.length} Twitch)`);
+    // prefer on-topic GTA RP VODs by title, then longest = most material.
+    // avoids burning a cycle on a WoW stream or a charity event.
+    const RP_RE = /gta|nopixel|rp\b|roleplay|grand theft auto/i;
+    const onTopic = all.filter((v) => RP_RE.test(v.title));
+    const pool = onTopic.length > 0 ? onTopic : all;
+    pool.sort((a, b) => b.durationSec - a.durationSec);
+    await log(`لقيت ${all.length} VOD جديد (${channels.length} Kick + ${twitchChannels.length} Twitch) — ${onTopic.length} على موضوع GTA RP`);
     if (all.length === 0) {
       await db.romanceRun.update({ where: { id: run.id }, data: { status: "completed", stage: "done", message: "ماكاينش VOD جديد — كولشي متحلل" } });
       return { runId: run.id, ok: false };
     }
 
-    const cand = all[0];
+    const cand = pool[0];
     await db.romanceRun.update({
       where: { id: run.id },
       data: {
