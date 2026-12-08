@@ -100,6 +100,7 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
       return { runId: run.id, ok: false };
     }
     const channels = settings.romanceKickChannels.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12); // support 10+ channels per hunt cycle
+    const twitchChannels = (settings.romanceTwitchChannels || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12);
     const imported = new Set(
       (await db.video.findMany({ select: { sourceUrl: true } })).map((v) => v.sourceUrl).filter(Boolean)
     );
@@ -108,14 +109,26 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
       try {
         const vods = await kickChannelVods(ch);
         for (const v of vods.slice(0, 5)) {
-          if (!imported.has(v.url)) all.push({ ...v, channel: ch });
+          if (!imported.has(v.url)) all.push({ ...v, channel: `kick/${ch}` });
         }
       } catch (e) {
         await log(`فشل البحث فـ Kick/${ch}: ${(e as Error).message.slice(0, 120)}`);
       }
     }
+    // Twitch works from this server IP (YouTube bot-checks it) — always scan
+    const { twitchChannelVods } = await import("@/lib/twitch");
+    for (const ch of twitchChannels) {
+      try {
+        const vods = await twitchChannelVods(ch);
+        for (const v of vods.slice(0, 5)) {
+          if (!imported.has(v.url)) all.push({ ...v, channel: `twitch/${ch}` });
+        }
+      } catch (e) {
+        await log(`فشل البحث فـ Twitch/${ch}: ${(e as Error).message.slice(0, 120)}`);
+      }
+    }
     all.sort((a, b) => b.durationSec - a.durationSec); // longest first = most material
-    await log(`لقيت ${all.length} VOD جديد من ${channels.length} قناة`);
+    await log(`لقيت ${all.length} VOD جديد (${channels.length} Kick + ${twitchChannels.length} Twitch)`);
     if (all.length === 0) {
       await db.romanceRun.update({ where: { id: run.id }, data: { status: "completed", stage: "done", message: "ماكاينش VOD جديد — كولشي متحلل" } });
       return { runId: run.id, ok: false };
@@ -129,7 +142,7 @@ export async function runRomanceCycle(settings: StudioSettings): Promise<{ runId
         message: `كنحمل وأحلل: ${cand.title.slice(0, 60)}`,
       },
     });
-    await log(`تحميل (⚡ Kick/${cand.channel}): ${cand.title.slice(0, 80)}`);
+    await log(`تحميل (${cand.channel}): ${cand.title.slice(0, 80)}`);
 
     // skip intros: sample the MIDDLE of long VODs where actual RP romance happens
     const startMin = cand.durationSec > 1800

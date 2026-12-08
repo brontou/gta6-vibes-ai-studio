@@ -191,6 +191,7 @@ export function downloadYouTubeVideo(opts: DownloadOptions): Promise<DownloadRes
   const args = [
     "-m", "yt_dlp",
     "--newline", "--progress",
+    "--impersonate", "chrome", // required for Twitch + helps YouTube cloud-IP extraction
     "--no-playlist",
     "--no-mtime",
     "--restrict-filenames",

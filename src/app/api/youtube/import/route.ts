@@ -48,11 +48,13 @@ export async function POST(request: Request) {
   const { url, romance, tips, startMinutes } = body;
   if (!url) return NextResponse.json({ error: "No URL provided" }, { status: 400 });
 
-  // ── Resolve source: YouTube first, then Kick (VOD / clip / live) ──
+  // ── Resolve source: YouTube first, then Kick (VOD / clip / live), then Twitch VODs ──
   const yt = parseYouTubeUrl(url);
   const kick = yt ? null : parseKickUrl(url);
-  if (!yt && !kick) {
-    return NextResponse.json({ error: "ماشي رابط صحيح — YouTube ولا Kick (VOD/clip/live)" }, { status: 400 });
+  const { parseTwitchUrl } = await import("@/lib/twitch");
+  const twitch = !yt && !kick ? parseTwitchUrl(url) : null;
+  if (!yt && !kick && !twitch) {
+    return NextResponse.json({ error: "ماشي رابط صحيح — YouTube ولا Kick (VOD/clip/live) ولا Twitch VOD" }, { status: 400 });
   }
 
   if (kick && kick.kind === "live") {
@@ -196,12 +198,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const sourceId = yt ? yt.videoId : `kick_${kick!.id}`;
-  const normalizedUrl = yt ? yt.normalizedUrl : kick!.normalizedUrl;
+  const sourceId = yt ? yt.videoId : twitch ? `twitch_${twitch.id}` : `kick_${kick!.id}`;
+  const normalizedUrl = yt ? yt.normalizedUrl : twitch ? twitch.normalizedUrl : kick!.normalizedUrl;
 
   const probe = yt
     ? await probeWithYtDlp(yt.normalizedUrl, process.env.YOUTUBE_COOKIES_FILE ?? null)
-    : await (async () => {
+    : twitch
+      ? await probeWithYtDlp(twitch.normalizedUrl, null)
+      : await (async () => {
         const k = await probeKick(kick!.normalizedUrl, kick!);
         return { available: k.ok && !k.isLive, extractionUnavailable: false, reason: k.reason, duration: k.durationSec };
       })();
@@ -285,7 +289,7 @@ export async function POST(request: Request) {
 
       // Move finished file into the uploads workspace
       await updateJob(job.id, { stage: "finalize", progress: 75, message: "Download complete — moving into processing workspace…" });
-      const finalName = `${yt ? "youtube" : "kick"}_${sourceId.replace(/^kick_/, "")}.mp4`;
+      const finalName = `${yt ? "youtube" : twitch ? "twitch" : "kick"}_${sourceId.replace(/^(kick_|twitch_)/, "")}.mp4`;
       const finalPath = path.join(UPLOADS_DIR, finalName);
       fs.renameSync(result.filePath, finalPath);
 

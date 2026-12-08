@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 const ROMANCE_KEYS: (keyof StudioSettings)[] = [
   "romanceEnabled", "romanceKickChannels", "romanceMaxShorts",
   "romanceMinScore", "romanceAutoPublish", "romanceYtPrivacy", "hunterDownloadMinutes",
-  "romanceQueries",
+  "romanceQueries", "romanceTwitchChannels",
 ] as const;
 
 export async function GET() {

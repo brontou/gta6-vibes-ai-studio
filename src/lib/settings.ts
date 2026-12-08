@@ -43,6 +43,7 @@ export interface StudioSettings {
   // 💗 GTA VI Romance — isolated module with its OWN YouTube channel
   romanceEnabled: boolean;           // master switch for the romance loop
   romanceKickChannels: string;       // Kick channels to hunt for romance moments
+  romanceTwitchChannels: string;     // Twitch channels to hunt (Twitch works from this IP, YouTube doesn't)
   romanceYtClientId: string;         // channel #2 OAuth credentials
   romanceYtClientSecret: string;
   romanceYtRefreshToken: string;
@@ -103,6 +104,7 @@ const DEFAULTS: StudioSettings = {
   hunterKickChannels: "davyjones,yassplaystv",
   romanceEnabled: false,
   romanceKickChannels: "yassplaystv",
+  romanceTwitchChannels: "ratedepicz,Lysium,Timmac",
   romanceYtClientId: "",
   romanceYtClientSecret: "",
   romanceYtRefreshToken: "",
