@@ -1,6 +1,10 @@
+import { exec } from "child_process";
+import { promisify } from "util";
 import { execFile, spawn } from "child_process";
 import fs from "fs";
 import path from "path";
+
+const execAsync = promisify(exec);
 
 /**
  * Kick.com source parsing + metadata probe (VODs, clips, live channels).
@@ -249,18 +253,36 @@ async function probeKickViaApi(source: KickSource): Promise<KickProbe> {
     };
   }
   if (source.kind === "vod") {
-    // New API response no longer embeds recent_vods — let yt-dlp decide.
-    if (!Array.isArray(ch.recent_vods)) {
-      return { ok: false, reason: "Kick API ما رجعاتش ليستة ديال الـVODs" };
+    // Kick's new API no longer embeds recent_vods in the channel response —
+    // fall back to the dedicated /videos endpoint, then accept unknown VODs
+    // with generic metadata so imports never hard-fail on listing changes.
+    let vod: { uuid?: string; session_title?: string; thumbnail?: { url?: string }; duration?: number } | undefined =
+      Array.isArray(ch.recent_vods) ? ch.recent_vods.find((v) => v.uuid === source.id) : undefined;
+    if (!vod) {
+      try {
+        const { stdout } = await execAsync(
+          `curl -s -m 20 -H "User-Agent: ${BROWSER_UA}" "https://kick.com/api/v2/channels/${encodeURIComponent(source.channel)}/videos?sort_by=created_at"`,
+          { timeout: 30_000 }
+        );
+        const list = JSON.parse(stdout) as { session_title?: string; uuid?: string }[];
+        if (Array.isArray(list)) vod = list.find((v) => v.uuid === source.id);
+      } catch { /* fall through to generic metadata */ }
     }
-    const vod = ch.recent_vods.find((v) => v.uuid === source.id);
-    if (!vod) return { ok: false, reason: "VOD ماكاينش فالقناة" };
+    if (!vod) {
+      // VOD exists (the hunter found it via yt-dlp) — proceed with generic metadata.
+      return {
+        ok: true,
+        title: `Kick VOD — ${source.channel}`,
+        channel: source.channel,
+        thumbnail: null,
+      };
+    }
     return {
       ok: true,
       title: vod.session_title ?? `Kick VOD — ${source.channel}`,
       channel: ch.user?.username ?? source.channel,
-      thumbnail: vod.thumbnail?.url ?? null,
-      durationSec: vod.duration,
+      thumbnail: (vod as { thumbnail?: { url?: string } }).thumbnail?.url ?? null,
+      durationSec: (vod as { duration?: number }).duration,
     };
   }
   // New API response no longer embeds recent_clips — let yt-dlp decide.
