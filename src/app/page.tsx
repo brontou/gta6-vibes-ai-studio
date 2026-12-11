@@ -3083,6 +3083,10 @@ FILEBASE_BUCKET=gta6-vibes
               className="flex items-center gap-1.5 rounded-full border border-[#ff5fa2]/50 bg-[#ff2d78]/10 px-4 py-1.5 text-xs font-bold text-[#ff9cc0] transition hover:border-[#ff5fa2] hover:bg-[#ff2d78]/25 hover:text-white">
               <Heart className="h-3.5 w-3.5 fill-current" /> GTA VI ROMANCE 💗
             </Link>
+            <Link href="/learning"
+              className="flex items-center gap-1.5 rounded-full border border-[#b967ff]/50 bg-[#b967ff]/10 px-4 py-1.5 text-xs font-bold text-[#cfa0ff] transition hover:border-[#b967ff] hover:bg-[#b967ff]/25 hover:text-white">
+              مهارة وتعلم 🎓
+            </Link>
           </nav>
 
           {/* status indicators */}

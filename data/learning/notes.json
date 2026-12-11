@@ -1,0 +1,756 @@
+{
+  "notes": [
+    {
+      "id": "note-mxiy5ny3-l6pwt",
+      "topic": "hooks-titles",
+      "lesson": "اكتب الهاوك أولشي قبل باقي الكليبة، هو اللي يحسمو شحال دازو",
+      "howToApply": "غيروا الworkflow ديالكم باش تبدأو بالهاوك قبل ما تقطعو اللقطات، وختارو الهاوك اللي يناسب نوع اللقطة (عنف، رومانسي، غموض)",
+      "quality": 5,
+      "source": {
+        "url": "https://captions.ai/blog/video-hooks-how-to-write-a-scroll-stopping-opening",
+        "title": "Video Hooks: How to Write a Scroll-Stopper Hook | Captions",
+        "host": "captions.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:13:09.628Z"
+    },
+    {
+      "id": "note-mxiy5ny4-prnj7",
+      "topic": "hooks-titles",
+      "lesson": "الهاوك الأول ديالكو لازم يكون ف أول 3 ثواني ويحتوي على سؤال أو تصريح قوي أو مشهد بصري مفاجئ",
+      "howToApply": "ف GTA RP، افتتو بلقطة عنيفة مع صوت أو نص كبير على الشاشة. ف الرومانسي، افتتو بجملة مثل 'هادشي اللي خلاها تتركني' مع مشهد دامي",
+      "quality": 4,
+      "source": {
+        "url": "https://captions.ai/blog/video-hooks-how-to-write-a-scroll-stopping-opening",
+        "title": "Video Hooks: How to Write a Scroll-Stopper Hook | Captions",
+        "host": "captions.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:13:09.628Z"
+    },
+    {
+      "id": "note-mxiy5ny4-w93mk",
+      "topic": "hooks-titles",
+      "lesson": "استخدموا النصوص على الشاشة ف أول كليبة باش تعملوها تعمل حتى بدون صوت",
+      "howToApply": "اضيفو نصوص عربية قوية ف أول 3 ثواني ديال كل كليبة، خاصة ف القنوات الرئيسية (@GTA6VibesShort)",
+      "quality": 3,
+      "source": {
+        "url": "https://captions.ai/blog/video-hooks-how-to-write-a-scroll-stopping-opening",
+        "title": "Video Hooks: How to Write a Scroll-Stopper Hook | Captions",
+        "host": "captions.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:13:09.628Z"
+    },
+    {
+      "id": "note-mxiy7igw-2qn96",
+      "topic": "retention",
+      "lesson": "افتتح الكليبات بـ 'Banger Hook' دقايق فالأول 8 ثواني باش توقف المشاهد على الشاشة",
+      "howToApply": "استعمل الرومانسي هانتر باش يلاقي المشاهدات القوية فالVODs ويعطيها عنوان جذاب فالأول 8 ثواني",
+      "quality": 5,
+      "source": {
+        "url": "https://www.socialmediaexaminer.com/youtube-retention-strategy-how-to-hook-hold-and-convert-viewers",
+        "title": "YouTube Retention Strategy: How to Hook, Hold, and Convert Viewers",
+        "host": "socialmediaexaminer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:14:35.840Z"
+    },
+    {
+      "id": "note-mxiy7igw-3ho2a",
+      "topic": "retention",
+      "lesson": "استعمل 'Yo-Yo Method' فالافتتاحية: أنت تشعر، قلنا ليك، أنا اكتشفت، نقدر نعملو، عندك خيار",
+      "howToApply": "عندما تكتب الأرابيك ميتاداتا، استخدم هذه البنية فالوصف باش تعطي إحساس بالاتصال",
+      "quality": 4,
+      "source": {
+        "url": "https://www.socialmediaexaminer.com/youtube-retention-strategy-how-to-hook-hold-and-convert-viewers",
+        "title": "YouTube Retention Strategy: How to Hook, Hold, and Convert Viewers",
+        "host": "socialmediaexaminer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:14:35.840Z"
+    },
+    {
+      "id": "note-mxiy7igw-qk71u",
+      "topic": "retention",
+      "lesson": "استعمل 'Nudge Forward' بين كل نقطة جديدة: أعطي قيمة لكن دايماً خلي شي ناقص باش يبقى المشاهد يتابع",
+      "howToApply": "فالرومانسي هانتر، غير قص المشاهدات فالنقاط القوية، وخلي كل كليبة تنتهي بـ cliffhanger",
+      "quality": 4,
+      "source": {
+        "url": "https://www.socialmediaexaminer.com/youtube-retention-strategy-how-to-hook-hold-and-convert-viewers",
+        "title": "YouTube Retention Strategy: How to Hook, Hold, and Convert Viewers",
+        "host": "socialmediaexaminer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:14:35.840Z"
+    },
+    {
+      "id": "note-mxiy7igw-8sc8x",
+      "topic": "retention",
+      "lesson": "استعمل 'Public Proclamation Technique' باش تزيد التفاعل: اطلب من المشاهدين يعلنووعد/تعهد فالتعليقات",
+      "howToApply": "فالوصف الأرابيك، ضيف جملة باش تطلب من المشاهدين يعلنو شيوعد/تعهد فالتعليقات زي: 'وحدك من يعلن هنا اليوم هو اللي كيغير حياته'",
+      "quality": 3,
+      "source": {
+        "url": "https://www.socialmediaexaminer.com/youtube-retention-strategy-how-to-hook-hold-and-convert-viewers",
+        "title": "YouTube Retention Strategy: How to Hook, Hold, and Convert Viewers",
+        "host": "socialmediaexaminer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:14:35.840Z"
+    },
+    {
+      "id": "note-mxiy80d4-mwugh",
+      "topic": "storytelling",
+      "lesson": "كل كليب يجب يتبع هيكل قصة واضح: بداية (الوضع) -> وسط (التوتر) -> نهاية (الحل أو النتيجة)",
+      "howToApply": "عندما يبحث الـ AI عن اللحظات، يركز على المشاهد اللي فيها تطور درامي أو نتيجة غير متوقعة، ويعمل ترجمة للعنوان بالعربية تعكس القصة الصغيرة",
+      "quality": 5,
+      "source": {
+        "url": "https://studio.theluupe.com/blog/short-form-storytelling-your-guide-to-social-first-video-content",
+        "title": "The Luupe | Short-Form Storytelling: Your Guide to Social-First Video Content",
+        "host": "studio.theluupe.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:14:59.032Z"
+    },
+    {
+      "id": "note-mxiy80d4-xy8q7",
+      "topic": "storytelling",
+      "lesson": "استخدم أول 5 ثواني باش تجذب الانتباه، مع التركيز على الصوت الجيد",
+      "howToApply": "يضبط الـ AI على يقطع الفيديو من أول مشهد درامي، ويضيف مؤثرات صوتية جذابة، ويستخدم ميكروفون محترف عند التسجيل",
+      "quality": 4,
+      "source": {
+        "url": "https://studio.theluupe.com/blog/short-form-storytelling-your-guide-to-social-first-video-content",
+        "title": "The Luupe | Short-Form Storytelling: Your Guide to Social-First Video Content",
+        "host": "studio.theluupe.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:14:59.032Z"
+    },
+    {
+      "id": "note-mxiy80d4-fedx0",
+      "topic": "storytelling",
+      "lesson": "نشر بانتظام مع محتوى متجدد مع الحفاظ على الصوت الخاص بالقناة",
+      "howToApply": "يعمل جدول نشر يومي ب 1-3 كليبات، ويستخدم الـ AI باش يلحق بالاتجاهات الحالية مع تعديلها لتناسب سياق GTA",
+      "quality": 3,
+      "source": {
+        "url": "https://studio.theluupe.com/blog/short-form-storytelling-your-guide-to-social-first-video-content",
+        "title": "The Luupe | Short-Form Storytelling: Your Guide to Social-First Video Content",
+        "host": "studio.theluupe.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:14:59.032Z"
+    },
+    {
+      "id": "note-mxiy8v67-xr0ue",
+      "topic": "packaging",
+      "lesson": "استعمل القاعدة الثلاثية في الصور المصغرة: وجه عاطفي + عنصر سياقي + نص بحدود 3-5 كلمات",
+      "howToApply": "لستوديو GTA 6 Vibes AI: ضع وجه اللاعب مع تعبير مبالغ فيه في الثلول العليا، أضف عنصراً واحداً يوضح محتوى الفيديو، وكلمتين كحد أقصى باللغة العربية مع تباين لوني",
+      "quality": 5,
+      "source": {
+        "url": "https://www.markstudios.com/blog/the-perfect-youtube-thumbnail-ctr-psychology",
+        "title": "The Perfect YouTube Thumbnail: CTR Psychology That Works",
+        "host": "markstudios.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:15:38.959Z"
+    },
+    {
+      "id": "note-mxiy8v67-bojdw",
+      "topic": "packaging",
+      "lesson": "اختار ألواناً بارزة ضد واجهة يوتيوب: الأصفر والأسود أو البرتقالي المشبع",
+      "howToApply": "استخدم خلفية سوداء أو داكنة مع نص أصفر أو برتقالي واضح في الصور المصغرة لقنوات GTA RP وGTA 6",
+      "quality": 4,
+      "source": {
+        "url": "https://www.markstudios.com/blog/the-perfect-youtube-thumbnail-ctr-psychology",
+        "title": "The Perfect YouTube Thumbnail: CTR Psychology That Works",
+        "host": "markstudios.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:15:38.959Z"
+    },
+    {
+      "id": "note-mxiy8v67-6swxp",
+      "topic": "packaging",
+      "lesson": "اختبر الصور المصغرة بحجم 320×180px قبل النشر",
+      "howToApply": "أضف خطوة في خطتك للتحقق من جودة الصورة المصغرة بحجم الهاتف قبل نشر أي فيديو على يوتيوب شورتس",
+      "quality": 4,
+      "source": {
+        "url": "https://www.markstudios.com/blog/the-perfect-youtube-thumbnail-ctr-psychology",
+        "title": "The Perfect YouTube Thumbnail: CTR Psychology That Works",
+        "host": "markstudios.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:15:38.959Z"
+    },
+    {
+      "id": "note-mxiy9knu-kjb92",
+      "topic": "consistency",
+      "lesson": "الانتظام لازم يكون أولوية مطلقة، حتى لو كان المحتوى سيء في البداية",
+      "howToApply": "عين وقت ثابت في اليوم (مثلا 30 دقيقة) خصصها فقط لقطع وتنزيل الكليبات، حتى لو كانت غير مثالية",
+      "quality": 5,
+      "source": {
+        "url": "https://www.jonloomer.com/the-secret-to-consistent-content-creation",
+        "title": "The Secret to Consistent Content Creation",
+        "host": "jonloomer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:16:11.994Z"
+    },
+    {
+      "id": "note-mxiy9knu-k45me",
+      "topic": "consistency",
+      "lesson": "التركيز على الكمية أولاً والجودة ثانياً، لأن الخوارزميات تعتمد على النشر المتكرر",
+      "howToApply": "حدد هدف 3-5 كليبات يومياً، وركز على سرعة التنفيذ أكثر من التعديلات الدقيقة",
+      "quality": 4,
+      "source": {
+        "url": "https://www.jonloomer.com/the-secret-to-consistent-content-creation",
+        "title": "The Secret to Consistent Content Creation",
+        "host": "jonloomer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:16:11.994Z"
+    },
+    {
+      "id": "note-mxiy9knu-ktg26",
+      "topic": "consistency",
+      "lesson": "أنشئ قائمة بأفكار الكليبات مسبقاً وتعلم من تفاعل الجمهور",
+      "howToApply": "استخدم ملاحظات الهاتف لتسجيل أفكار الكليبات من اللعب، وركز على لحظة واحدة في كل كليب",
+      "quality": 3,
+      "source": {
+        "url": "https://www.jonloomer.com/the-secret-to-consistent-content-creation",
+        "title": "The Secret to Consistent Content Creation",
+        "host": "jonloomer.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:16:11.994Z"
+    },
+    {
+      "id": "note-mxiy9vbd-wk6v6",
+      "topic": "algorithm",
+      "lesson": "اللحظة الأولى أو الثانية هي الأهم - معدل التمرير بعيداً يحدد نجاح الكليب",
+      "howToApply": "ابدأ كل كليب بنتيجة رائعة أو رد فعل قوي أو مشهد جذاب في الثانية الأولى، تجنب الشعارات أو المقدمة الطويلة",
+      "quality": 5,
+      "source": {
+        "url": "https://www.navigatevideo.com/news/youtube-shorts-algorithm",
+        "title": "How Does the YouTube Shorts Algorithm Work? 2026 Brand Guide — Navigate Video",
+        "host": "navigatevideo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:16:25.801Z"
+    },
+    {
+      "id": "note-mxiy9vbd-tnbc4",
+      "topic": "algorithm",
+      "lesson": "معدل الإكمال (Completion rate) هو أقوى إشارة للخوارزمية أكثر من الإعجابات أو التعليقات",
+      "howToApply": "قص الكليبات بإحكام واحتفظ بالمحتوى مركزاً وموجزاً، الكليبات التي يشاهدها الناس حتى النهاية تظهر لمزيد من الأشخاص",
+      "quality": 4,
+      "source": {
+        "url": "https://www.navigatevideo.com/news/youtube-shorts-algorithm",
+        "title": "How Does the YouTube Shorts Algorithm Work? 2026 Brand Guide — Navigate Video",
+        "host": "navigatevideo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:16:25.801Z"
+    },
+    {
+      "id": "note-mxiy9vbd-yvraq",
+      "topic": "algorithm",
+      "lesson": "الخوارزمية منفصلة عن الفيديوهات الطويلة - لا تؤثر على توصيات الفيديوهات الطويلة",
+      "howToApply": "أضف رابط فيديو طويل ذي صلة في كل كليب، استخدم تلميحات على الشاشة لتوجيه المشاهدين المهتمين إلى محتوى أطول",
+      "quality": 3,
+      "source": {
+        "url": "https://www.navigatevideo.com/news/youtube-shorts-algorithm",
+        "title": "How Does the YouTube Shorts Algorithm Work? 2026 Brand Guide — Navigate Video",
+        "host": "navigatevideo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:16:25.801Z"
+    },
+    {
+      "id": "note-mxiy9vbd-s86k5",
+      "topic": "algorithm",
+      "lesson": "الاستماع إلى الصوت المرخص مهم - أضف الأصوات الرائجة بعد رفع الفيديو عبر مكتبة يوتيوب",
+      "howToApply": "استخدم مكتبة يوتيوب التجارية للأصوات الرائجة، احتفظ بالكليبات تحت 60 ثانية عند استخدام الأصوات الرائجة",
+      "quality": 3,
+      "source": {
+        "url": "https://www.navigatevideo.com/news/youtube-shorts-algorithm",
+        "title": "How Does the YouTube Shorts Algorithm Work? 2026 Brand Guide — Navigate Video",
+        "host": "navigatevideo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:16:25.801Z"
+    },
+    {
+      "id": "note-mxiyb32e-cij94",
+      "topic": "copywriting",
+      "lesson": "استخدم لغة بسيطة ومباشرة فالعيون والعناوين باش توصل رسالتك بوضوح",
+      "howToApply": "على الرومانسي، استخدم كلمات بسيطة فالعنوان والوصف باش يفهم المشاهد بلا حاجة لتفسير",
+      "quality": 4,
+      "source": {
+        "url": "https://thebrieflab.com/blog/the-3-cs-of-communication-clear-concise-consistent",
+        "title": "The 3 C’s of Communication: Clear, Concise, Consistent | The Brief Lab",
+        "host": "thebrieflab.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:22.502Z"
+    },
+    {
+      "id": "note-mxiyb32e-t96j6",
+      "topic": "copywriting",
+      "lesson": "اختصار الكلام وانتقاء اللحظات الأساسية يزيد من التفاعل",
+      "howToApply": "في محرر الفيديو، اقتطع فقط اللحظات الأكثر إثارة (15-30 ثانية) بدون حشو، وخاصة قنوات الرومانسي",
+      "quality": 5,
+      "source": {
+        "url": "https://thebrieflab.com/blog/the-3-cs-of-communication-clear-concise-consistent",
+        "title": "The 3 C’s of Communication: Clear, Concise, Consistent | The Brief Lab",
+        "host": "thebrieflab.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:22.502Z"
+    },
+    {
+      "id": "note-mxiyb32e-wgms3",
+      "topic": "copywriting",
+      "lesson": "التناسق في النشر والأسلوب يبني الثقة مع الجمهور",
+      "howToApply": "حدد جدولاً ثابتاً لنشر 1-3 كليبات يومياً في نفس الأوقات، واستخدم نفس أسلوب العناوين والوصاير",
+      "quality": 4,
+      "source": {
+        "url": "https://thebrieflab.com/blog/the-3-cs-of-communication-clear-concise-consistent",
+        "title": "The 3 C’s of Communication: Clear, Concise, Consistent | The Brief Lab",
+        "host": "thebrieflab.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:22.502Z"
+    },
+    {
+      "id": "note-mxiybks5-q0en3",
+      "topic": "analytics",
+      "lesson": "عاون على البيانات ديال كل فيديو باش تشوف الأنماط اللي كتعملو impressions أعلى من المتوسط",
+      "howToApply": "عاون جدول ف Google Sheets يتبع كل فيديو ب impressions و views ف 24 ساعة، 7 أيام و 28 يوم، وركز على الفيديوات اللي كتعطي نمو ف impressions مع الزمان",
+      "quality": 4,
+      "source": {
+        "url": "https://www.reddit.com/r/NewTubers/comments/17jjngu/these_are_the_metrics_that_actually_grow_your",
+        "title": "These are the metrics that actually grow your channel. : r/NewTubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:45.461Z"
+    },
+    {
+      "id": "note-mxiybks5-x1x2n",
+      "topic": "analytics",
+      "lesson": "استخدم خاصية Groups ف YouTube Studio باش تحليل CTR ديالك بشكل دقيق",
+      "howToApply": "عاون groups حسب العناصر اللي ف العنوان والصورة (أسئلة،وجوه،ألوان) وقيّم CTR ديال كل group باش تعرف العناصر اللي كتجذب الضغط",
+      "quality": 5,
+      "source": {
+        "url": "https://www.reddit.com/r/NewTubers/comments/17jjngu/these_are_the_metrics_that_actually_grow_your",
+        "title": "These are the metrics that actually grow your channel. : r/NewTubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:45.461Z"
+    },
+    {
+      "id": "note-mxiybks5-suswr",
+      "topic": "analytics",
+      "lesson": "تابع Returning و New Viewers بشكل منفصل باش تعرف نوع المحتوى اللي كيكبرلك الجمهور",
+      "howToApply": "عاون جدول ثاني يتبع Returning و New Viewers، واختر نوع المحتوى اللي كيكبرلك الجمهور الجديد إذا كنت ف مرحلة التوسع",
+      "quality": 4,
+      "source": {
+        "url": "https://www.reddit.com/r/NewTubers/comments/17jjngu/these_are_the_metrics_that_actually_grow_your",
+        "title": "These are the metrics that actually grow your channel. : r/NewTubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:45.461Z"
+    },
+    {
+      "id": "note-mxiybks5-ti88o",
+      "topic": "analytics",
+      "lesson": "خلاص CTR ديالك عالي ما يكفيش، لازم تعمل end screens كيديرو الناس يتابعو فيديوات تالتة",
+      "howToApply": "عاون end screen clicks ف جدولك، وحط روابط لفيديوات تالتة ف نهاية كل كليب باش يزيدو وقت الجلسة ديال المشاهد",
+      "quality": 3,
+      "source": {
+        "url": "https://www.reddit.com/r/NewTubers/comments/17jjngu/these_are_the_metrics_that_actually_grow_your",
+        "title": "These are the metrics that actually grow your channel. : r/NewTubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:45.461Z"
+    },
+    {
+      "id": "note-mxiybvv6-s22rq",
+      "topic": "mindset",
+      "lesson": "الاستمرارية مش شرط نشر كل يوم، بل شرط نشر فأوقات ثابتة باش يتعلم الجمهور موعدك ويعتاد عليك",
+      "howToApply": "عين جدول نشر محدد للشورتس (1-3 كليبات/يوم) فأوقات ثابتة، وخااش ما يكونو محددين مسبقا فالبرنامج",
+      "quality": 4,
+      "source": {
+        "url": "https://gobesocialmedia.com/10-habits-of-successful-content-creators",
+        "title": "10 Habits of Successful Content Creators",
+        "host": "gobesocialmedia.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:59.826Z"
+    },
+    {
+      "id": "note-mxiybvv6-ysbi0",
+      "topic": "mindset",
+      "lesson": "كن طالبا لجمهورك - راقب التعليقات والتحليلات وافهم ليش الناس كيختارو محتواك",
+      "howToApply": "طور نظام \"Romance Hunter\" خاص باش يتعرف على اللحظات الرومانسية فالفيديوهات بناء على تفاعل المشاهدين",
+      "quality": 5,
+      "source": {
+        "url": "https://gobesocialmedia.com/10-habits-of-successful-content-creators",
+        "title": "10 Habits of Successful Content Creators",
+        "host": "gobesocialmedia.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:59.826Z"
+    },
+    {
+      "id": "note-mxiybvv6-3eehy",
+      "topic": "mindset",
+      "lesson": "استخدم نفس المحتوى بزاف من الصيغ مختلفة - فيديو يقدر يولد شورتس، بوستات، وصور",
+      "howToApply": "أنشئ \"Content Repurposing Engine\" يقطع اللحظات المميزة من الفيديو الطويل ويولد تلقائيا شورتس متعددة",
+      "quality": 3,
+      "source": {
+        "url": "https://gobesocialmedia.com/10-habits-of-successful-content-creators",
+        "title": "10 Habits of Successful Content Creators",
+        "host": "gobesocialmedia.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:59.826Z"
+    },
+    {
+      "id": "note-mxiybvv6-awmv9",
+      "topic": "mindset",
+      "lesson": "الجودة فوق الكمية - كليب واحد مصمم بجودة أحسن من 10 كليبات مهرولة",
+      "howToApply": "خصص وقت أكبر لتصوير وتعديل كل شورت، مع التركيز على الجرافيك والصوت والتحرير الاحترافي",
+      "quality": 4,
+      "source": {
+        "url": "https://gobesocialmedia.com/10-habits-of-successful-content-creators",
+        "title": "10 Habits of Successful Content Creators",
+        "host": "gobesocialmedia.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:17:59.826Z"
+    },
+    {
+      "id": "note-mxiye50e-34xg8",
+      "topic": "algorithm",
+      "lesson": "ركز على إرضاء المشاهد أكثر من نسبة المشاهدة، الخوارزمية تعطي الأولوية للتفاعل والمشاركة",
+      "howToApply": "طور محتوى يثير ردود فعل قوية (ضحك، مفاجأة) في أول 3 ثواني باش يزيد التفاعل ويحافظ على الكليب في الخوارزمية",
+      "quality": 4,
+      "source": {
+        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
+        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:19:44.990Z"
+    },
+    {
+      "id": "note-mxiye50e-4dz2f",
+      "topic": "algorithm",
+      "lesson": "نسبة المشاهدة مقابل التمرير (Viewed vs Swiped Away) ما تكونش مؤشر وحيد، الخوارزمية معقدة",
+      "howToApply": "راقب نسبة المشاهدة مع نسبة المشاركة والاحتفاظ، ولا تعتمد على مؤشر واحد فقط، استخدم بيانات القناة ككل",
+      "quality": 3,
+      "source": {
+        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
+        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:19:44.990Z"
+    },
+    {
+      "id": "note-mxiye50e-ipnwt",
+      "topic": "algorithm",
+      "lesson": "العنوان والبحث الداخلي مهمان بزاف، الخوارزمية تقرر ما يعرض للمشاهدين بناء على اهتماماتهم",
+      "howToApply": "استخدم كلمات مفتاحية مرتبطة بـ GTA 6 والـ RP في العنوان والوصف باش يزيد احتمالية ظهور الكليب للجمهور المناسب",
+      "quality": 3,
+      "source": {
+        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
+        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:19:44.990Z"
+    },
+    {
+      "id": "note-mxiyefc6-7odc2",
+      "topic": "copywriting",
+      "lesson": "كاتب كل فكرة فجملة وحدة وواضحة، مايخلط بين الأفكار فجملة واحدة طويلة",
+      "howToApply": "عندما يصمم الرومانسي AI كليبات، يركز على مشهد واحد لكل كليبت، مايخلط بين مواقف الحب والاكشن فالفيديو نفسه",
+      "quality": 4,
+      "source": {
+        "url": "https://lgestrella.wordpress.com/2019/03/05/clarity-and-brevity",
+        "title": "Clarity and Brevity",
+        "host": "lgestrella.wordpress.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:19:58.374Z"
+    },
+    {
+      "id": "note-mxiyefc6-b83iq",
+      "topic": "copywriting",
+      "lesson": "استخدم الكلمات الدقيقة والقليلة، مايضيع الوقت بالحشو اللي مايضيف قيمة",
+      "howToApply": "عندما يكتب AI العناوين والوصف، يختار الكلمات القوية والصادقة، مايستخدم كلمات طويلة فالوصف باش يزيد عدد الكلمات",
+      "quality": 5,
+      "source": {
+        "url": "https://lgestrella.wordpress.com/2019/03/05/clarity-and-brevity",
+        "title": "Clarity and Brevity",
+        "host": "lgestrella.wordpress.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:19:58.374Z"
+    },
+    {
+      "id": "note-mxiyefc6-csg92",
+      "topic": "copywriting",
+      "lesson": "اشرح المصطلحات الصعبة بطريقة بسيطة، مايغرق المشاهد في مصطلحات معقدة",
+      "howToApply": "فالرومانسي channel، يشرح مواقف الحب بطريقة مبسطة، يستخدم أمثلة من الحياة اليومية باش يفهمها الجميع",
+      "quality": 3,
+      "source": {
+        "url": "https://lgestrella.wordpress.com/2019/03/05/clarity-and-brevity",
+        "title": "Clarity and Brevity",
+        "host": "lgestrella.wordpress.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:19:58.374Z"
+    },
+    {
+      "id": "note-mxiyezhm-l1vyx",
+      "topic": "mindset",
+      "lesson": "استخدم تطبيقات إدارة المشاريع بسيطة وفعالة لتنسيق سير العمل",
+      "howToApply": "ادمج أدوات إدارة المشاريع في خط إنتاج الكليبات باش يسهل تتبع مراحل التحرير والنشر",
+      "quality": 4,
+      "source": {
+        "url": "https://www.forbes.com/councils/forbeshumanresourcescouncil/2022/06/15/10-ways-to-streamline-daily-workflow-patterns-and-get-stuff-done/",
+        "title": "10 Ways To Streamline Daily Workflow Patterns And Get Stuff Done",
+        "host": "forbes.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:20:24.490Z"
+    },
+    {
+      "id": "note-mxiyezhm-txoeo",
+      "topic": "mindset",
+      "lesson": "ركز على مهمة واحدة في كل مرة بدل تعدد المهام",
+      "howToApply": "خصص أوقات محددة لكل مرحلة من مراحل إنتاج الكليبات (البحث، التقطيع، النشر) بدون مزاج بينهم",
+      "quality": 3,
+      "source": {
+        "url": "https://www.forbes.com/councils/forbeshumanresourcescouncil/2022/06/15/10-ways-to-streamline-daily-workflow-patterns-and-get-stuff-done/",
+        "title": "10 Ways To Streamline Daily Workflow Patterns And Get Stuff Done",
+        "host": "forbes.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T12:20:24.490Z"
+    },
+    {
+      "id": "note-mxiyfd8i-otzil",
+      "topic": "packaging",
+      "lesson": "استعمل الفجوات الفضولية والصور اللي توقف السكرول باش تجذب الانتباه",
+      "howToApply": "عندوما نقطع الكليبات، نختار اللحظات اللي فيها تعبيرات وجه قوية أو مواقف مفاجئة، ونكتب فوقها أسئلة أو عناوين مفتوحة باش يزيد الفضول",
+      "quality": 5,
+      "source": {
+        "url": "https://www.scribd.com/document/809437873/Thumbnail-Psychology",
+        "title": "Thumbnail Psychology",
+        "host": "scribd.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:20:42.306Z"
+    },
+    {
+      "id": "note-mxiyfd8i-psosy",
+      "topic": "packaging",
+      "lesson": "استعمل الألوان المتضادة والخطوط الكبيرة باش يزيد الـCTR",
+      "howToApply": "في تصميم الـthumbnail، نستعمل ألوان متقابلة (أزرق مع برتقالي) ونكتب العنوان بخط كبير وواضع، خاصة في القناة الرومانسية",
+      "quality": 4,
+      "source": {
+        "url": "https://www.scribd.com/document/809437873/Thumbnail-Psychology",
+        "title": "Thumbnail Psychology",
+        "host": "scribd.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:20:42.306Z"
+    },
+    {
+      "id": "note-mxiyfd8i-b6rgs",
+      "topic": "packaging",
+      "lesson": "صمم الـthumbnail باش يعبر عن المشاعر اللي فيها الفيديو",
+      "howToApply": "للقناة الرئيسية، نستخدم تعابير وجه اللاعبين اللي يظهرون الفرح أو الغضب أو المفاجأة، وللقناة الرومانسية نستخدم لقطات العناق أو النظرات العاطفية",
+      "quality": 4,
+      "source": {
+        "url": "https://www.scribd.com/document/809437873/Thumbnail-Psychology",
+        "title": "Thumbnail Psychology",
+        "host": "scribd.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T12:20:42.306Z"
+    }
+  ],
+  "log": [
+    {
+      "id": "log-mxiyfd8i-7nvgt",
+      "at": "2026-12-11T12:20:42.306Z",
+      "topic": "packaging",
+      "query": "video packaging curiosity gap thumbnail psychology",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true,
+      "error": "REA scribd.com: Command failed: /home/z/build-run/node_modules/.bin/rea-agents capture-browser-scenario /tmp/rea-studio-cl5FG9/scenario."
+    },
+    {
+      "id": "log-mxiyezhm-d5530",
+      "at": "2026-12-11T12:20:24.490Z",
+      "topic": "mindset",
+      "query": "professional creator workflow systems daily habits",
+      "sourcesRead": 1,
+      "notesAdded": 2,
+      "engines": [
+        "rea"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiyefc6-9vo8d",
+      "at": "2026-12-11T12:19:58.374Z",
+      "topic": "copywriting",
+      "query": "copywriting basics clarity brevity write short",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiye50e-6twek",
+      "at": "2026-12-11T12:19:44.990Z",
+      "topic": "algorithm",
+      "query": "YouTube Shorts algorithm explained viewed vs swiped ratio",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiybvv6-ihhuj",
+      "at": "2026-12-11T12:17:59.826Z",
+      "topic": "mindset",
+      "query": "habits of successful content creators professional",
+      "sourcesRead": 1,
+      "notesAdded": 4,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiybks5-gqv9p",
+      "at": "2026-12-11T12:17:45.461Z",
+      "topic": "analytics",
+      "query": "YouTube analytics metrics creators should track",
+      "sourcesRead": 1,
+      "notesAdded": 4,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiyb32e-t3dvs",
+      "at": "2026-12-11T12:17:22.502Z",
+      "topic": "copywriting",
+      "query": "clear writing principles communicate ideas simply",
+      "sourcesRead": 2,
+      "notesAdded": 3,
+      "engines": [
+        "rea",
+        "page_reader"
+      ],
+      "ok": true,
+      "error": "GLM jlzych.com: GLM returned unparseable JSON"
+    },
+    {
+      "id": "log-mxiy9vbd-1af23",
+      "at": "2026-12-11T12:16:25.801Z",
+      "topic": "algorithm",
+      "query": "YouTube Shorts algorithm how it works ranking signals",
+      "sourcesRead": 1,
+      "notesAdded": 4,
+      "engines": [
+        "rea"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiy9knu-t1im1",
+      "at": "2026-12-11T12:16:11.994Z",
+      "topic": "consistency",
+      "query": "content creation consistency posting schedule growth",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiy8v67-jfmrg",
+      "at": "2026-12-11T12:15:38.959Z",
+      "topic": "packaging",
+      "query": "thumbnail title packaging YouTube CTR psychology",
+      "sourcesRead": 2,
+      "notesAdded": 3,
+      "engines": [
+        "rea"
+      ],
+      "ok": true,
+      "error": "GLM autonolab.com: GLM returned unparseable JSON | page_reader reddit.com: no usable text"
+    },
+    {
+      "id": "log-mxiy80d4-9ml46",
+      "at": "2026-12-11T12:14:59.032Z",
+      "topic": "storytelling",
+      "query": "short form video storytelling framework",
+      "sourcesRead": 2,
+      "notesAdded": 3,
+      "engines": [
+        "rea"
+      ],
+      "ok": true,
+      "error": "GLM medium.com: Blocked page with Cloudflare security wall - unable to access article content"
+    },
+    {
+      "id": "log-mxiy7igw-h1why",
+      "at": "2026-12-11T12:14:35.840Z",
+      "topic": "retention",
+      "query": "YouTube Shorts retention structure techniques",
+      "sourcesRead": 1,
+      "notesAdded": 4,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxiy5ny4-1it1d",
+      "at": "2026-12-11T12:13:09.628Z",
+      "topic": "hooks-titles",
+      "query": "how to write viral YouTube Shorts hooks first 3 seconds",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "rea"
+      ],
+      "ok": true
+    }
+  ],
+  "updatedAt": "2026-12-11T12:20:42.306Z"
+}
