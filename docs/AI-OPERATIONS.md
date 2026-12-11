@@ -85,3 +85,4 @@ curl -X POST localhost:3000/api/scheduler -H 'Content-Type: application/json' -d
 - الظام الحالي: الوصف كياخد **أول 60** من pool كامل (1100+ هاشتاغ محفوظ فـDB لـTikTok/Reels/X) + **30 keyword** فالـtags field.
 - يوتيوب كيبين غير أول 3 هاشتاغات فوق العنوان — حط الأقوى فالرأس (كودر pool بالفعل هكذا).
 - تعديل فيديو منشور (description) كيتطلب صلاحية `youtube.force-ssl` — الـtoken الحالي عندو غير `youtube.upload`.
+- **Ko-fi** رابط الدعم `https://ko-fi.com/brontou` كيتضاف أوتوماتيكياً فوصف كل منصة: YouTube Shorts، Instagram Reels، TikTok، Facebook (KOFI_LINE فـ boost.ts).

@@ -6,6 +6,7 @@ import {
   tipsCreds, tipsTick,
 } from "@/lib/tips";
 import fs from "fs";
+import { KOFI_LINE } from "@/lib/boost";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
         const { youtubeId } = await publishShortCreds(tipsCreds(settings), {
           filePath: clip.path,
           title: clampTitle(clip.title || "GTA 6 TIPS 🔧"),
-          description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
+          description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
           tags: tags.map((t) => t.replace(/^#/, "")),
           privacy: settings.tipsYtPrivacy,
         });

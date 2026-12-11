@@ -5,6 +5,7 @@ import {
   runRomanceCycle, runRomanceSearchCycle, romanceBusy, romanceConnected, romanceChannelInfo,
   romanceCreds, romanceTick, ensureYtDlpRomance,
 } from "@/lib/romance";
+import { KOFI_LINE } from "@/lib/boost";
 import type { StudioSettings } from "@/lib/settings";
 import fs from "fs";
 
@@ -94,7 +95,7 @@ export async function POST(request: Request) {
         const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
           filePath: clip.path,
           title: safeTitle,
-          description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
+          description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
           tags: tags.map((t) => t.replace(/^#/, "")),
           privacy: settings.romanceYtPrivacy,
         });

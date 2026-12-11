@@ -47,6 +47,9 @@ export const BOOST_PACKS: Record<string, BoostPack> = {
 
 const CTA_LINE = "كليپ جديد كل يوم — سُبسكريب وإلا بغيتي زيد فالمشاهدات 👀🔥";
 
+/** Support link added to every published description (YouTube Shorts + Reels). */
+export const KOFI_LINE = "☕ دعم القناة: https://ko-fi.com/brontou";
+
 /**
  * YouTube hard rule: a video with MORE than 60 hashtags gets ALL hashtags
  * ignored by YouTube. So the description carries the TOP 60 of the pool.
@@ -180,7 +183,7 @@ function buildPackage(clip: {
   ])).slice(0, 25);
 
   const baseDesc = clip.description?.trim() || title;
-  const description = `${baseDesc}\n\n${CTA_LINE}\n\nSource: ${videoFilename}\n${headTags.join(" ")}`;
+  const description = `${baseDesc}\n\n${CTA_LINE}\n${KOFI_LINE}\n\nSource: ${videoFilename}\n${headTags.join(" ")}`;
 
   return { title, description, hashtags: pool, tags: keywords, virality, bestSlot, aiGenerated: Boolean(aiTitle) };
 }
