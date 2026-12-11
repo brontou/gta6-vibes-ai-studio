@@ -435,48 +435,6 @@
       "createdAt": "2026-12-11T12:17:59.826Z"
     },
     {
-      "id": "note-mxiye50e-34xg8",
-      "topic": "algorithm",
-      "lesson": "ركز على إرضاء المشاهد أكثر من نسبة المشاهدة، الخوارزمية تعطي الأولوية للتفاعل والمشاركة",
-      "howToApply": "طور محتوى يثير ردود فعل قوية (ضحك، مفاجأة) في أول 3 ثواني باش يزيد التفاعل ويحافظ على الكليب في الخوارزمية",
-      "quality": 4,
-      "source": {
-        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
-        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
-        "host": "reddit.com",
-        "engine": "page_reader"
-      },
-      "createdAt": "2026-12-11T12:19:44.990Z"
-    },
-    {
-      "id": "note-mxiye50e-4dz2f",
-      "topic": "algorithm",
-      "lesson": "نسبة المشاهدة مقابل التمرير (Viewed vs Swiped Away) ما تكونش مؤشر وحيد، الخوارزمية معقدة",
-      "howToApply": "راقب نسبة المشاهدة مع نسبة المشاركة والاحتفاظ، ولا تعتمد على مؤشر واحد فقط، استخدم بيانات القناة ككل",
-      "quality": 3,
-      "source": {
-        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
-        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
-        "host": "reddit.com",
-        "engine": "page_reader"
-      },
-      "createdAt": "2026-12-11T12:19:44.990Z"
-    },
-    {
-      "id": "note-mxiye50e-ipnwt",
-      "topic": "algorithm",
-      "lesson": "العنوان والبحث الداخلي مهمان بزاف، الخوارزمية تقرر ما يعرض للمشاهدين بناء على اهتماماتهم",
-      "howToApply": "استخدم كلمات مفتاحية مرتبطة بـ GTA 6 والـ RP في العنوان والوصف باش يزيد احتمالية ظهور الكليب للجمهور المناسب",
-      "quality": 3,
-      "source": {
-        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
-        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
-        "host": "reddit.com",
-        "engine": "page_reader"
-      },
-      "createdAt": "2026-12-11T12:19:44.990Z"
-    },
-    {
       "id": "note-mxiyefc6-7odc2",
       "topic": "copywriting",
       "lesson": "كاتب كل فكرة فجملة وحدة وواضحة، مايخلط بين الأفكار فجملة واحدة طويلة",
@@ -587,9 +545,376 @@
         "engine": "page_reader"
       },
       "createdAt": "2026-12-11T12:20:42.306Z"
+    },
+    {
+      "id": "note-mxj08y7e-kkn8l",
+      "topic": "retention",
+      "lesson": "قص كل توقف طويل من 0.5 ثانية باش تحافظ على انتباه المشاهد من البداية",
+      "howToApply": "على الخوارزمية ديالنا، نضبط الـ AI باش يحدد ويقص تلقائيا كل لحظات التوقف الطويلة فالفيديو الأصلي قبل ماينشر للشورتس",
+      "quality": 5,
+      "source": {
+        "url": "https://www.reddit.com/r/VideoEditingTips/comments/1tzqgr7/3_simple_editing_tricks_that_instantly_improve",
+        "title": "3 Simple Editing Tricks That Instantly Improve Viewer Retention : r/VideoEditingTips",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:11:42.122Z"
+    },
+    {
+      "id": "note-mxj08y7e-y40ib",
+      "topic": "retention",
+      "lesson": "اضافة مقاطع انقطاع النمط كل 2-4 ثانية باش تحافظ على انتباه المشاهد",
+      "howToApply": "نطور الـ Romance Hunter ديالنا باش يضيف تلقائيا تأثيرات بصرية أو صوتية كل 2-4 ثانية فالشورتس الرومانسية",
+      "quality": 4,
+      "source": {
+        "url": "https://www.reddit.com/r/VideoEditingTips/comments/1tzqgr7/3_simple_editing_tricks_that_instantly_improve",
+        "title": "3 Simple Editing Tricks That Instantly Improve Viewer Retention : r/VideoEditingTips",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:11:42.122Z"
+    },
+    {
+      "id": "note-mxj08y7e-ocgnw",
+      "topic": "retention",
+      "lesson": "استخدم العناوين باختصار وركز على الكلمات المهمة فقط",
+      "howToApply": "عند كتابة العناوين بالعربية، نستخدم جمل قصيرة ونبرز الكلمات المفتاحية فقط زي \"قتل\"، \"سرقة\"، \"رومانسي\" باش يجذب الانتباه",
+      "quality": 3,
+      "source": {
+        "url": "https://www.reddit.com/r/VideoEditingTips/comments/1tzqgr7/3_simple_editing_tricks_that_instantly_improve",
+        "title": "3 Simple Editing Tricks That Instantly Improve Viewer Retention : r/VideoEditingTips",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:11:42.122Z"
+    },
+    {
+      "id": "note-mxj09hx9-3yx3k",
+      "topic": "hooks-titles",
+      "lesson": "استعمل 7 ثواني فالهاوك باش يفلتر المشاهدين بلاي نواية",
+      "howToApply": "على الرومانسي، نزيد 4 ثواني فالهاوك باش يعرض سياق العلاقة قبل اللقطات الحميمة، يزيد التحويل ب 18%",
+      "quality": 4,
+      "source": {
+        "url": "https://www.reddit.com/r/shook/comments/1q1trr8/what_we_learned_testing_3second_hooks_vs_7second",
+        "title": "What we learned testing 3-second hooks vs 7-second hooks on youtube shorts : r/shook",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:12:07.677Z"
+    },
+    {
+      "id": "note-mxj09hx9-ygxwx",
+      "topic": "hooks-titles",
+      "lesson": "اختيار طول الهايك حسب الهدف: 3 ثواني للوصول، 7 ثواني للتحويل",
+      "howToApply": "للشات الرئيسي (@GTA6VibesShort) نستعمل 3 ثواني للهايك باش نزيد العرض، للرومانسي نستعمل 7 ثواني باش نزيد التحويل",
+      "quality": 5,
+      "source": {
+        "url": "https://www.reddit.com/r/shook/comments/1q1trr8/what_we_learned_testing_3second_hooks_vs_7second",
+        "title": "What we learned testing 3-second hooks vs 7-second hooks on youtube shorts : r/shook",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:12:07.677Z"
+    },
+    {
+      "id": "note-mxj09pxx-vk230",
+      "topic": "hooks-titles",
+      "lesson": "ابدأ بالفعل أو النتيجة فالأولى الثلاثة ثواني",
+      "howToApply": "فالـGTA RP clips، ابدأ بالمشهد المثير (مطاردة، انفجار) أو النتيجة قبل الشرح، واختر عنواناً يلخص الموقف في 60 حرفاً كحد أقصى",
+      "quality": 5,
+      "source": {
+        "url": "https://www.capcut.com/create/short-form-video-hooks-first-3-second-patterns",
+        "title": "Short-Form Video Hooks: First 3-Second Patterns",
+        "host": "capcut.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:18.069Z"
+    },
+    {
+      "id": "note-mxj09pxx-uztvz",
+      "topic": "hooks-titles",
+      "lesson": "استخدم العناوين التي تطرح سؤالاً يهم المشاهدين",
+      "howToApply": "لقنوات الرومانسية، استخدم عناوين مثل: 'لماذا تترك الفتاة حبيبها في اللعبة؟' أو 'كيف تتجنب السجن في GTA RP؟' لخلق فضول فوري",
+      "quality": 4,
+      "source": {
+        "url": "https://www.capcut.com/create/short-form-video-hooks-first-3-second-patterns",
+        "title": "Short-Form Video Hooks: First 3-Second Patterns",
+        "host": "capcut.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:18.069Z"
+    },
+    {
+      "id": "note-mxj09pxx-i8dx7",
+      "topic": "hooks-titles",
+      "lesson": "اجعل العنوان والصورة الأولى توحيان بالحل أو المشكلة",
+      "howToApply": "في كليبات GTA 6، اعرض المشكلة (مثل الشرطة تطارده) ثم العنوان الذي يوحي بالحل ('هذا كيف تهرب من الشرطة في 5 ثواني')",
+      "quality": 4,
+      "source": {
+        "url": "https://www.capcut.com/create/short-form-video-hooks-first-3-second-patterns",
+        "title": "Short-Form Video Hooks: First 3-Second Patterns",
+        "host": "capcut.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:18.069Z"
+    },
+    {
+      "id": "note-mxj0a26a-tbbgn",
+      "topic": "storytelling",
+      "lesson": "استعمل 'اللوب المفتوح' باش تفتح أسئلة فالذهن ديال المشاهد من بداية الكليب",
+      "howToApply": "فكل كليب، افتح سؤال أو مشكل فال5 ديال الأولى (setup)، خليهم ينتظروا الحل فالوسط (tension)، وخلّي النهاية (payoff) تديهم إجابة دقيقة",
+      "quality": 5,
+      "source": {
+        "url": "https://jayacunzo.com/blog/open-loops-a-simple-technique-to-make-your-stories-more-gripping",
+        "title": "Open Loops: A Tiny Technique to Make Stories Far More Gripping",
+        "host": "jayacunzo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:33.922Z"
+    },
+    {
+      "id": "note-mxj0a26a-snamv",
+      "topic": "storytelling",
+      "lesson": "علاق بين شدة الإثارة والنتيجة - ماتفرطش فالإثارة",
+      "howToApply": "روّن 'الرومانسي هنتر' باش يحدد اللحظات اللي فيها إثارة كبيرة ويجمعها مع نهاية تلبي التوقعات",
+      "quality": 4,
+      "source": {
+        "url": "https://jayacunzo.com/blog/open-loops-a-simple-technique-to-make-your-stories-more-gripping",
+        "title": "Open Loops: A Tiny Technique to Make Stories Far More Gripping",
+        "host": "jayacunzo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:33.922Z"
+    },
+    {
+      "id": "note-mxj0a26a-o51v1",
+      "topic": "storytelling",
+      "lesson": "استعمل 3 أنواع من اللوب المفتوح فكل فيديو",
+      "howToApply": "دمج بين 'ميكرو لوب' (سؤال سريع) و'ماكرو لوب' (قصة تمتد على عدة كليبات) باش يحافظو على اهتمام المشاهدين",
+      "quality": 3,
+      "source": {
+        "url": "https://jayacunzo.com/blog/open-loops-a-simple-technique-to-make-your-stories-more-gripping",
+        "title": "Open Loops: A Tiny Technique to Make Stories Far More Gripping",
+        "host": "jayacunzo.com",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:33.922Z"
+    },
+    {
+      "id": "note-mxj0ae2f-wblcv",
+      "topic": "algorithm",
+      "lesson": "ركز على نسبة المرور عبر الشاشة (swipe-through rate) فوق 30%، فهي أهم عامل في الخوارزمية",
+      "howToApply": "خصص أول ثانية من الكليب لجذب الانتباه، وقم بتجربة عدة عناوين مختلفة بدل من تحسين واحد فقط",
+      "quality": 5,
+      "source": {
+        "url": "https://www.fastlane.ai/blog/youtube-shorts-algorithm-2026",
+        "title": "The YouTube Shorts Algorithm in 2026: What Works Now | Fastlane",
+        "host": "fastlane.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:49.335Z"
+    },
+    {
+      "id": "note-mxj0ae2f-dzzrc",
+      "topic": "algorithm",
+      "lesson": "اجعل مدة الكليبين بين 22-45 ثانية، فهي النطاق الأمثل للحفاظ على نسبة المشاهدة",
+      "howToApply": "اقطع أي مشهد لا يحافظ على نسبة مشاهدة عالية، واستهدف 65% للمقاطع أقل من 30 ثانية و50% للمقاطع 30-60 ثانية",
+      "quality": 4,
+      "source": {
+        "url": "https://www.fastlane.ai/blog/youtube-shorts-algorithm-2026",
+        "title": "The YouTube Shorts Algorithm in 2026: What Works Now | Fastlane",
+        "host": "fastlane.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:49.335Z"
+    },
+    {
+      "id": "note-mxj0ae2f-oz6qt",
+      "topic": "algorithm",
+      "lesson": "نشر المحتوى أصليا على يوتيوب بدون علامات مائية من منصات أخرى",
+      "howToApply": "استخدم ملفات المصدر الأصلية بدل من رفع فيديوهات تم تنزيلها من تيك توك، لأن الخوارزمية تكتشف العلامات المائية",
+      "quality": 4,
+      "source": {
+        "url": "https://www.fastlane.ai/blog/youtube-shorts-algorithm-2026",
+        "title": "The YouTube Shorts Algorithm in 2026: What Works Now | Fastlane",
+        "host": "fastlane.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:49.335Z"
+    },
+    {
+      "id": "note-mxj0ae2f-qdse0",
+      "topic": "algorithm",
+      "lesson": "شجع المشاهدة المتكررة والمشاركة والحفظ في القوائم، فهي إشارات توزيع ثانوية مهمة",
+      "howToApply": "صمم الكليبات لتكون قابلة للمشاهدة مرة ثانية مع تفاصيل تستحق العودة إليها، وأضف عناصر تشجع على المشاركة",
+      "quality": 3,
+      "source": {
+        "url": "https://www.fastlane.ai/blog/youtube-shorts-algorithm-2026",
+        "title": "The YouTube Shorts Algorithm in 2026: What Works Now | Fastlane",
+        "host": "fastlane.ai",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:12:49.335Z"
+    },
+    {
+      "id": "note-mxj0au4e-73ri4",
+      "topic": "analytics",
+      "lesson": "ركز على إرضاء المشاهد أكثر من نسبة المشاهدة، لأن الألفية تعطي الأولوية للرضا كمعيار خفي",
+      "howToApply": "غيّر معايير اختيار اللقطات من نسبة المشاهدة إلى مدى إثارة الفيديو ومدى إرضاء الجمهور",
+      "quality": 4,
+      "source": {
+        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
+        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:13:10.142Z"
+    },
+    {
+      "id": "note-mxj0au4e-kagre",
+      "topic": "analytics",
+      "lesson": "لا تعتمد على نسبة المشاهدة فقط، لأن الألفية قد ترفض فيديوهات ذات نسبة مشاهدة جيدة إذا لم تجد جمهوراً مناسب لها",
+      "howToApply": "اختبر عناوين مختلفة لنفس اللقطة لنرى أيهما يجد جمهوره على يوتيوب",
+      "quality": 3,
+      "source": {
+        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
+        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:13:10.142Z"
+    },
+    {
+      "id": "note-mxj0au4e-3lyhb",
+      "topic": "analytics",
+      "lesson": "لا تهتم كثيراً بنسبة الـ 99% مشاهدة إذا كانت نسبة المشاهدة منخفضة، لأن الألفية قد لا تدفع الفيديو",
+      "howToApply": "ركز على تحسين العناوين والصور المصغرة لجذب النقر الأولي قبل التركيز على الاحتفاظ بالمشاهدين",
+      "quality": 3,
+      "source": {
+        "url": "https://www.reddit.com/r/youtubers/comments/11o1lk0/whats_a_good_viewed_vs_swipedaway_rate_on_youtube",
+        "title": "What's a good \"viewed\" vs \"swiped-away\" rate on YouTube shorts? : r/youtubers",
+        "host": "reddit.com",
+        "engine": "page_reader"
+      },
+      "createdAt": "2026-12-11T13:13:10.142Z"
+    },
+    {
+      "id": "note-mxj0b6rs-mxj2r",
+      "topic": "copywriting",
+      "lesson": "استعملو العناوين اللي فيها إما مشكلة أو حل باش تزيدو الزيارات",
+      "howToApply": "فديو GTA 6، استعملو صيغ مثل '5 أخطاء تقتل قناتك فال RP' ولا 'كيف تربح مليون دولار فGTA 6 بلا حرب'",
+      "quality": 4,
+      "source": {
+        "url": "https://sivenkov.media/en/blog/psychology-of-youtube-titles",
+        "title": "The Psychology of YouTube Titles: Templates, Emotions, and Clickability 2026",
+        "host": "sivenkov.media",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:13:26.536Z"
+    },
+    {
+      "id": "note-mxj0b6rs-gpk1x",
+      "topic": "copywriting",
+      "lesson": "عنوان واحد فكرة، بلا حشو، واضح ومباشر",
+      "howToApply": "كل كليپ عن موقف واحد، عنوانه يصف الموقف فقط، مثال: 'شرطة لوس سانتوس توقف سيارة فسرعة'",
+      "quality": 5,
+      "source": {
+        "url": "https://sivenkov.media/en/blog/psychology-of-youtube-titles",
+        "title": "The Psychology of YouTube Titles: Templates, Emotions, and Clickability 2026",
+        "host": "sivenkov.media",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:13:26.536Z"
+    },
+    {
+      "id": "note-mxj0b6rs-2vfsy",
+      "topic": "copywriting",
+      "lesson": "استعملو العناوين اللي تخلق فضول ولا إما غضب ولا أمل",
+      "howToApply": "فالرومانسي، استعملو عناوين مثل 'لماذا رفيقك يهرب منك؟' ولا 'كيف تجعلو حبيبك يتبعو كل كلامك'",
+      "quality": 3,
+      "source": {
+        "url": "https://sivenkov.media/en/blog/psychology-of-youtube-titles",
+        "title": "The Psychology of YouTube Titles: Templates, Emotions, and Clickability 2026",
+        "host": "sivenkov.media",
+        "engine": "rea"
+      },
+      "createdAt": "2026-12-11T13:13:26.536Z"
     }
   ],
   "log": [
+    {
+      "id": "log-mxj0b6rs-9bodw",
+      "at": "2026-12-11T13:13:26.536Z",
+      "topic": "copywriting",
+      "query": "arabic youtube titles darija copywriting emotional trigger words without clickbait",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "rea"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxj0au4e-y5wla",
+      "at": "2026-12-11T13:13:10.142Z",
+      "topic": "analytics",
+      "query": "youtube shorts analytics first impressions swipe rate what to measure after publishing",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxj0ae2f-wy1j1",
+      "at": "2026-12-11T13:12:49.335Z",
+      "topic": "algorithm",
+      "query": "YouTube Shorts algorithm ranking signals viewed vs swiped 2025 2026 experiments",
+      "sourcesRead": 1,
+      "notesAdded": 4,
+      "engines": [
+        "rea"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxj0a26a-dav4f",
+      "at": "2026-12-11T13:12:33.922Z",
+      "topic": "storytelling",
+      "query": "storytelling frameworks viral shorts open loop curiosity payoff X threads",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "rea"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxj09pxx-31cl3",
+      "at": "2026-12-11T13:12:18.069Z",
+      "topic": "hooks-titles",
+      "query": "viral hooks advice shared by X creators growth hacks first 3 seconds shorts",
+      "sourcesRead": 2,
+      "notesAdded": 5,
+      "engines": [
+        "page_reader",
+        "rea"
+      ],
+      "ok": true
+    },
+    {
+      "id": "log-mxj08y7e-yhsnp",
+      "at": "2026-12-11T13:11:42.122Z",
+      "topic": "retention",
+      "query": "retention editing tricks viral short form cut pacing loop psychology",
+      "sourcesRead": 1,
+      "notesAdded": 3,
+      "engines": [
+        "page_reader"
+      ],
+      "ok": true
+    },
     {
       "id": "log-mxiyfd8i-7nvgt",
       "at": "2026-12-11T12:20:42.306Z",
@@ -752,5 +1077,5 @@
       "ok": true
     }
   ],
-  "updatedAt": "2026-12-11T12:20:42.306Z"
+  "updatedAt": "2026-12-11T13:13:26.536Z"
 }

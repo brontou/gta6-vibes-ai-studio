@@ -1,0 +1,80 @@
+# AI-OPERATIONS — كفاش الـAI كيخدم فالمشروع (أواخر تحديث: 2026-12-11)
+
+هاد الوثيقة كتشرح كيفاش الذكاء الاصطناعي خدام فـ **GTA 6 Vibes AI Studio** — التدفق كامل من القنص حتى النشر.
+
+## 1. البنية العامة
+
+- **الكود**: Next.js (App Router) + Prisma + SQLite (`db/custom.db`) + bun/npx
+- **السيرفر الخادم**: نسخة `/home/z/build-run` على port 3000. أي تعديل فـ `/home/z/my-project/src/` خاصو يتزامن:
+  ```bash
+  rsync -a /home/z/my-project/src/ /home/z/build-run/src/
+  ```
+- **تشغيل السيرفر**: `bash /home/z/my-project/scripts/start-server.sh` (سكريبت ذكي كيتصرف واش خدام ولا لا)
+- **قواعد البيانات**: من غير sqlite3 CLI — دير `python3 -c "import sqlite3; c=sqlite3.connect('/home/z/my-project/db/custom.db'); ..."`
+- **الجداول الرئيسية**: `Video, Candidate, Clip, Job, HuntRun, RomanceClip, RomanceRun, TipsRun, TipsClip, Setting`
+
+## 2. الـ Pipelines (قنص → تحليل → تقطيع → ميتاداتا → نشر)
+
+### القنص (Hunter)
+- API: `POST /api/hunter {"action":"hunt-now"}` (busy-guarded: إلا كاينة دورة خدامة كيرفض)
+- كيبحث Kick/Twitch (channels: `yassplaystv`) عبر `yt-dlp` + `curl_cffi` (impersonate chrome)
+- بعد التحميل كيدير handoff لـ pipeline job: **Cut** (ffmpeg عمودي 1080×1920) → تحليل GLM Vision على frames → ميتاداتا عربية → نشر أوتوماتيكي (`hunterAutoPublish=true`)
+
+### التقطيع العمودي
+- `src/lib/ffmpeg.ts`: كيحول اللقطات لـ vertical 1080×1920 بالـ crop/drawtext
+- كل كليب كيتخزن فـ `storage/clips/<videoId>_<startSec>s.mp4`
+
+### الميتاداتا (العناوين)
+- `src/lib/glm.ts`: `generateMetadata()` + `generateRomanceMetadata()` — كيصيفطو system prompt بالدارجة + **دروس متعلمة** (شوف §3) لـ GLM (`glmTextModel`)
+- `src/lib/titleLint.ts`: `lintTitle()` + `clampTitle()` — فلترة أخيرة (بلا حشو، طول ≤100 حرف)
+- Boost: `POST /api/clips/{id}/boost {"force":true}` — كيعاود يولد العنوان + hashtags + virality score
+- ⚠️ دير دايما hashtags ≤ 12 قبل النشر (يوتيوب كيتجاهل الكل إلا فاتو 60)
+
+### النشر
+- `POST /api/clips/{id}/publish` — duplicate-guard (نفس الفيديو ±3 ثواني)، `enrichForPublish()` قبل الرفع
+- OAuth: `ytConnected(settings)` — Client ID/Secret/Refresh Token فـ .env
+
+## 3. محرك التعلم (REA + GLM) — "مهارة وتعلم"
+
+- **REA** (`rea-agents` v7.1.0): `src/lib/rea.ts` → `reaCapturePage(url)` كيصور أي صفحة (chromium: `/home/z/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome`) ويجيب DOM/a11y/screenshot/console
+- **منهج**: `src/lib/learning.ts` — 9 مواضيع (hooks, retention, storytelling, packaging, consistency, algorithm, copywriting, analytics, mindset)
+- **التدفق**: `web_search` → REA capture (fallback: z-ai `page_reader`) → GLM distill (دروس بالدارجة + howToApply + quality 1-5) → `data/learning/notes.json` → إعادة تجميع `skills/creator-learning/SKILL.md`
+- **الربط بالمولّد**: `src/lib/lessons.ts` → `buildLessonsPromptBlock()` كيحقن أفضل 8 قواعد + ذهبيات ⭐5 فـ system prompts ديال العناوين (degrade gracefully: بلا دروس = بلا block)
+- **API**: `POST /api/learning {"action":"research"|"research-all"|"digest"|"note"|"delete-note"}`
+- **الواجهة**: `/learning` — إحصائيات، شبكة المواضيع، عارض SKILL.md، بنك الدروس
+- الحالة الحالية: **60+ درس من 18+ مصدر، تغطية 9/9 مواضيع**
+
+## 4. الـ Cron Jobs (المجدول)
+
+- **تعلم يومي 10:00** (job 571245): research-all أو research على أضعف موضوع
+- **قنص رومانسي ×3/نهار 10:30/17:30/23:30** (job 567440): Kick+Twitch رومانسي، نشر أوتوماتيكي score≥80
+- **قنص رومانسي + TIPS** (job 567393): نفس التوقيت
+- ⚠️ **قاعدة حرجة**: `one_time` expr كيتفسر كـ **ثواني epoch** ماشي ميلي-ثواني — دير epoch بالثواني أو `hh:mm:ss` مباشرة
+
+## 5. الأوامر الحرجة
+
+```bash
+# تزامن الكود
+rsync -a /home/z/my-project/src/ /home/z/build-run/src/
+
+# سيرفر
+bash /home/z/my-project/scripts/start-server.sh
+
+# بعد أي sandbox جديد
+pip install -q yt-dlp curl_cffi bgutil-ytdlp-pot-provider  # فـ /home/z/.venv
+
+# نشر يدوي
+curl -X POST localhost:3000/api/clips/{id}/publish
+
+# tick للجدولة الداخلية
+curl -X POST localhost:3000/api/scheduler -H 'Content-Type: application/json' -d '{"action":"tick"}'
+```
+
+## 6. القواعد المتعلمة المطبقة دايما (من المكتبة)
+
+1. هوك عربي بالفجوة (سؤال/تويست) + hook إنجليزي قصار: `عربي؟ 😱 | English Hook`
+2. رقم أو فعل حسي بدل صفات غامضة
+3. عنوان واحد فكرة، بلا حشو
+4. قصة: بداية → توتر → payoff
+5. عناوين الرومانسي: فضول + إحساس ("علاش خلاتو يهرب؟")
+6. hashtags محدودة (≤12) وموضعية
