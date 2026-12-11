@@ -62,3 +62,4 @@ server.log
 /.zscripts/
 /examples/
 /db/*.db-journalstorage/
+.git/lfs
