@@ -1,6 +1,7 @@
 import ZAI from "z-ai-web-dev-sdk";
 import fs from "fs";
 import type { StudioSettings } from "./settings";
+import { buildLessonsPromptBlock } from "./lessons";
 
 /**
  * Modular Z.ai GLM client.
@@ -102,7 +103,8 @@ const METADATA_SYSTEM_PROMPT = `أنت تكتب العناوين والأوصا�
 اكتب كل شيء بالعربية الدارجة الجذابة (hype) — العنوان والأوصاف بالعربية حصراً.
 أجب ONLY بصيغة JSON صحيحة، بلا markdown:
 {"title":"بالعربية، حد أقصى 100 حرف، جذاب ومضحك","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTA6","..."]}
-الهاشتاغات: 5-8، يجب دائما إضافة #GTA6 و #GTAVI، ومواضيعية مثل #Shorts #GamingClips #فيل #سباق.`;
+الهاشتاغات: 5-8، يجب دائما إضافة #GTA6 و #GTAVI، ومواضيعية مثل #Shorts #GamingClips #فيل #سباق.
+من أهم القواعد: الهوك فأول 3 ثواني/كلمات، رقم أو اسم حقيقي بدل صفات غامضة، فجوة فضول (سؤال أو تويست) كتخلي المشاهد ماتكملش السكرول.`;
 
 export async function generateMetadata(
   clipContext: string,
@@ -111,10 +113,11 @@ export async function generateMetadata(
   if (!settings.aiEnabled) return null;
   try {
     const zai = await getClient();
+    const lessonsBlock = buildLessonsPromptBlock();
     const res = await zai.chat.completions.create({
       model: settings.glmTextModel,
       messages: [
-        { role: "system", content: METADATA_SYSTEM_PROMPT },
+        { role: "system", content: METADATA_SYSTEM_PROMPT + lessonsBlock },
         { role: "user", content: clipContext },
       ],
       temperature: 0.9,
@@ -211,10 +214,11 @@ export async function generateRomanceMetadata(
   if (!settings.aiEnabled) return null;
   try {
     const zai = await getClient();
+    const lessonsBlock = buildLessonsPromptBlock();
     const res = await zai.chat.completions.create({
       model: settings.glmTextModel,
       messages: [
-        { role: "system", content: ROMANCE_METADATA_SYSTEM_PROMPT },
+        { role: "system", content: ROMANCE_METADATA_SYSTEM_PROMPT + lessonsBlock },
         { role: "user", content: clipContext },
       ],
       temperature: 0.9,

@@ -23,7 +23,13 @@ const VAGUE_EN = new Set([
 const VAGUE_AR = new Set([
   "مذهل", "رهيب", "أسطوري", "مثالي", "سر", "سري", "ثوري", "خطير", "خيالي",
   "جميل", "رائع", "عظيم", "قوي", "ضخم", "كامل", "كل", "شيء",
+  "مجنون", "هائل", "جامد", "فظيع",
 ]);
+
+// قواعد من محرك التعلم (دروس hooks-titles/copywriting/packaging):
+// فجوة فضول (سؤال/تويست) كتوقف السكرول — والهوك ضعيف فالبداية كيقتل الـCTR.
+const CURIOSITY_START = ["علاش", "واش", "شنو", "كيفاش", "شكون", "فين", "إلا", "ila", "شنو وقع"];
+const SUSPENSE_WORDS = ["النهاية", "التويست", "ما توقعش", "ماكانتش", "ما توقعتش", "مفاجئة", "ما بعرفش"];
 
 // Arabic-aware word splitter (letters incl. Arabic ranges, digits, apostrophes)
 function words(t: string): string[] {
@@ -53,7 +59,14 @@ export function lintTitle(title: string): TitleLint {
     score -= 10;
   }
 
-  const vague = words(t).filter((w) => VAGUE_EN.has(w) || VAGUE_AR.has(w));
+  const vague = words(t).filter((w) => {
+    for (const stem of [...VAGUE_EN, ...VAGUE_AR]) {
+      if (w === stem) return true;
+      // مطابقة الجذع للكلمات العربية المؤنثة/الجمع (أسطوري → أسطورية)
+      if (stem.length >= 4 && /[\u0600-\u06FF]/.test(stem) && w.startsWith(stem)) return true;
+    }
+    return false;
+  });
   if (vague.length > 0) {
     issues.push(`كلمات غامضة: ${[...new Set(vague)].join(", ")} — بديل برقم، اسم ولا تاريخ`);
     score -= 10 * vague.length;
@@ -63,6 +76,23 @@ export function lintTitle(title: string): TitleLint {
   if (nums) {
     good.push(`فيه رقم (${nums.join(", ")}) — كيزيد الثقة`);
     score += 5;
+  }
+
+  // فجوة فضول: سؤال صريح ولا كلمة تويست/مفاجأة — درس ⭐ من بنك التعلم
+  const firstWord = words(t)[0] ?? "";
+  const hasQuestion = t.includes("؟") || CURIOSITY_START.includes(firstWord);
+  const suspense = SUSPENSE_WORDS.filter((w) => t.includes(w));
+  if (hasQuestion || suspense.length > 0) {
+    const why = hasQuestion ? "سؤال/فجوة فضول" : `تويست (${suspense.join(", ")})`;
+    good.push(`${why} — كيوقف السكرول`);
+    score += 5;
+  }
+
+  // الهوك الضعيف فالبداية: أول كلمة غامضة = أول انطباع ضعيف
+  const firstWordVague = firstWord && [...VAGUE_EN, ...VAGUE_AR].some((stem) => firstWord === stem || (stem.length >= 4 && /[\u0600-\u06FF]/.test(stem) && firstWord.startsWith(stem)));
+  if (firstWordVague) {
+    issues.push(`الهاوك كيبدا بكلمة ضعيفة — بدا برقم، سؤال ولا لحظة`);
+    score -= 5;
   }
 
   const ar = /[\u0600-\u06FF]/.test(t);
