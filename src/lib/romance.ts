@@ -7,6 +7,7 @@ import {
 } from "@/lib/ffmpeg";
 import { evaluateRomanceFrames, generateRomanceMetadata, FALLBACK_ROMANCE_METADATA } from "@/lib/glm";
 import { publishShortCreds, credsConnected, credsChannel, type YtCreds } from "@/lib/youtubePublish";
+import { KOFI_LINE } from "@/lib/boost";
 import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs";
@@ -420,7 +421,7 @@ export async function runRomancePipeline(videoId: string, jobId: string): Promis
           const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
             filePath: clip.path,
             title: _lint.ok ? (clip.title || "لحظة رومانسية من GTA 6 💗") : _ct(clip.title || "لحظة رومانسية من GTA 6 💗"),
-            description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
+            description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
             tags: tags.map((t) => t.replace(/^#/, "")),
             privacy: settings.romanceYtPrivacy,
           });
@@ -477,7 +478,7 @@ export async function romanceTick(): Promise<{ processed: number; results: { id:
       const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
         filePath: clip.path,
         title: clip.title || "لحظة رومانسية من GTA 6 💗",
-        description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
+        description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
         tags: tags.map((t) => t.replace(/^#/, "")),
         privacy: settings.romanceYtPrivacy,
       });

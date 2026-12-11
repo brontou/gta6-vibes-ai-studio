@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { publishShort, ytConnected } from "@/lib/youtubePublish";
-import { buildAudiencePackage, enrichForPublish, isAudienceKey } from "@/lib/boost";
+import { buildAudiencePackage, enrichForPublish, isAudienceKey, KOFI_LINE } from "@/lib/boost";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -77,7 +77,7 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
     const { youtubeId } = await publishShort(settings, {
       filePath: clip.path,
       title: clampTitle(meta.title || "GTA 6 VIBES Short"),
-      description: meta.description || `${meta.title}\n\n${tags.join(" ")}`,
+      description: meta.description || `${meta.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
       tags: tags.map((t) => t.replace(/^#/, "")),
       privacy: settings.ytPrivacy,
     });

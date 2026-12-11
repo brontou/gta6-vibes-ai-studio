@@ -35,7 +35,7 @@ export async function GET(_r: Request, ctx: { params: Promise<{ id: string }> })
     const tiktokTags = tags.slice(0, 100).join(" ");
     const tiktok = {
       title: arTitle,
-      caption: `${arTitle} 🎮 ${enTitle}\n\n${tiktokTags}`.slice(0, TIKTOK_CAPTION_MAX),
+      caption: `${arTitle} 🎮 ${enTitle}\n\n☕ https://ko-fi.com/brontou\n\n${tiktokTags}`.slice(0, TIKTOK_CAPTION_MAX),
       hashtags: tags.slice(0, 100),
     };
 
@@ -43,7 +43,7 @@ export async function GET(_r: Request, ctx: { params: Promise<{ id: string }> })
     const reelsTags = tags.slice(0, 60).join(" ");
     const instagram = {
       title: arTitle,
-      caption: `${arTitle} 🎮✨\n.\n.\n${reelsTags}`.slice(0, REELS_CAPTION_MAX),
+      caption: `${arTitle} 🎮✨\n\n☕ دعم القناة: https://ko-fi.com/brontou\n.\n.\n${reelsTags}`.slice(0, REELS_CAPTION_MAX),
       hashtags: tags.slice(0, 60),
     };
 
@@ -54,7 +54,7 @@ export async function GET(_r: Request, ctx: { params: Promise<{ id: string }> })
     // Facebook: title + first 30 tags
     const facebook = {
       title: `${arTitle} | ${enTitle}`,
-      description: `${title}\n\n${tags.slice(0, 30).join(" ")}`,
+      description: `${title}\n\n☕ دعم القناة: https://ko-fi.com/brontou\n\n${tags.slice(0, 30).join(" ")}`,
     };
 
     return NextResponse.json({
