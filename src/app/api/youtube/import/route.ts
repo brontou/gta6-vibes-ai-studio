@@ -44,8 +44,8 @@ async function updateJob(jobId: string, patch: Partial<{ stage: string; progress
  * - Refuses private/premium/members-only/currently-live sources.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { url?: string; liveMinutes?: number; liveParts?: number; maxMinutes?: number; startMinutes?: number; romance?: boolean; tips?: boolean };
-  const { url, romance, tips, startMinutes } = body;
+  const body = (await request.json().catch(() => ({}))) as { url?: string; liveMinutes?: number; liveParts?: number; maxMinutes?: number; startMinutes?: number; romance?: boolean; tips?: boolean; wild?: boolean };
+  const { url, romance, tips, wild, startMinutes } = body;
   if (!url) return NextResponse.json({ error: "No URL provided" }, { status: 400 });
 
   // ── Resolve source: YouTube first, then Kick (VOD / clip / live), then Twitch VODs ──
@@ -327,7 +327,7 @@ export async function POST(request: Request) {
       // GTA VI ROMANCE: when romance=true the ISOLATED romance pipeline runs
       // instead — its own GLM prompts, its own clips table and its OWN channel.
       const pipelineJob = await db.job.create({
-        data: { videoId: video.id, kind: romance ? "romance" : tips ? "tips" : "pipeline", status: "running", stage: "queued", message: romance ? "💗 Romance auto-start" : tips ? "🔧 TIPS auto-start" : "Auto-started after YouTube import" },
+        data: { videoId: video.id, kind: romance ? "romance" : tips ? "tips" : wild ? "wild" : "pipeline", status: "running", stage: "queued", message: romance ? "💗 Romance auto-start" : tips ? "🔧 TIPS auto-start" : wild ? "💥 WILD auto-start" : "Auto-started after YouTube import" },
       });
       if (romance) {
         const { startRomance } = await import("@/lib/romance");
@@ -335,6 +335,9 @@ export async function POST(request: Request) {
       } else if (tips) {
         const { startTips } = await import("@/lib/tips");
         startTips(video.id, pipelineJob.id);
+      } else if (wild) {
+        const { startWild } = await import("@/lib/wild");
+        startWild(video.id, pipelineJob.id);
       } else {
         startPipeline(video.id, pipelineJob.id);
       }

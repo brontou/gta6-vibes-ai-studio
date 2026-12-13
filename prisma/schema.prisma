@@ -25,8 +25,8 @@ model Video {
   createdAt   DateTime @default(now())
 
   // ── External object storage (Filebase S3 / Cloudflare R2) ──
-  storageKey        String?    // object key in the bucket (null = never uploaded)
-  storageStatus     String     @default("none") // none | pending | uploading | uploaded | failed
+  storageKey        String? // object key in the bucket (null = never uploaded)
+  storageStatus     String    @default("none") // none | pending | uploading | uploaded | failed
   storageUploadedAt DateTime?
   storageError      String?
 
@@ -70,24 +70,24 @@ model Candidate {
 }
 
 model Clip {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   videoId     String
-  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  video       Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
   startSec    Float
   endSec      Float
   path        String
   thumbPath   String
-  title       String   @default("")
-  description String   @default("")
-  hashtags    String   @default("[]") // JSON string array
-  score       Float    @default(0)
+  title       String    @default("")
+  description String    @default("")
+  hashtags    String    @default("[]") // JSON string array
+  score       Float     @default(0)
   // pending | approved | rejected
-  status      String   @default("pending")
-  youtubeId   String?  // YouTube video id after publishing
+  status      String    @default("pending")
+  youtubeId   String? // YouTube video id after publishing
   publishedAt DateTime?
   scheduledAt DateTime? // when set: publish automatically at this time (scheduler)
-  audience    String?  // audience targeting pack: "international" | "arabic"
-  createdAt   DateTime @default(now())
+  audience    String? // audience targeting pack: "international" | "arabic"
+  createdAt   DateTime  @default(now())
 
   @@index([videoId])
 }
@@ -97,25 +97,27 @@ model Setting {
   value String
 }
 
-/* 💗 GTA VI ROMANCE — isolated module with its own clips + own channel */
+/**
+ * 💗 GTA VI ROMANCE — isolated module with its own clips + own channel
+ */
 model RomanceClip {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   videoId     String
   startSec    Float
   endSec      Float
   path        String
   thumbPath   String
-  title       String   @default("")
-  description String   @default("")
-  hashtags    String   @default("[]") // JSON string array
-  score       Float    @default(0) // romance score 0-100
-  glmReason   String?  // why the AI chose this moment
+  title       String    @default("")
+  description String    @default("")
+  hashtags    String    @default("[]") // JSON string array
+  score       Float     @default(0) // romance score 0-100
+  glmReason   String? // why the AI chose this moment
   // pending | approved | rejected
-  status      String   @default("pending")
+  status      String    @default("pending")
   youtubeId   String?
   publishedAt DateTime?
   scheduledAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([videoId])
 }
@@ -154,23 +156,62 @@ model TipsRun {
 }
 
 model TipsClip {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   videoId     String
   startSec    Float
   endSec      Float
   path        String
   thumbPath   String
-  title       String   @default("")
-  description String   @default("")
-  hashtags    String   @default("[]") // JSON string array
-  score       Float    @default(0) // tips score 0-100
-  glmReason   String?  // why the AI chose this moment
+  title       String    @default("")
+  description String    @default("")
+  hashtags    String    @default("[]") // JSON string array
+  score       Float     @default(0) // tips score 0-100
+  glmReason   String? // why the AI chose this moment
   // pending | approved | rejected
-  status      String   @default("pending")
+  status      String    @default("pending")
   youtubeId   String?
   publishedAt DateTime?
   scheduledAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
+
+  @@index([videoId])
+}
+
+model WildRun {
+  id        String   @id @default(cuid())
+  sourceUrl String   @default("")
+  title     String   @default("")
+  channel   String   @default("")
+  query     String   @default("") // which search query found it
+  // running | processing | completed | failed
+  status    String   @default("running")
+  stage     String   @default("search")
+  message   String   @default("")
+  videoId   String?
+  published Int      @default(0)
+  log       String   @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WildClip {
+  id          String    @id @default(cuid())
+  videoId     String
+  startSec    Float
+  endSec      Float
+  path        String
+  thumbPath   String
+  title       String    @default("")
+  description String    @default("")
+  hashtags    String    @default("[]") // JSON string array
+  score       Float     @default(0) // wild score 0-100
+  glmReason   String? // why the AI chose this moment
+  // pending | approved | rejected
+  status      String    @default("pending")
+  youtubeId   String?
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  createdAt   DateTime  @default(now())
 
   @@index([videoId])
 }

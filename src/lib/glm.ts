@@ -340,3 +340,97 @@ export const FALLBACK_TIPS_METADATA: ClipMetadata = {
   description: "لحظة تعليمية من GTA 6 — فروقات، كليتشات وشروحات المهام — من قناة GTA VI TIPS.",
   hashtags: ["#GTATips", "#GTAVI", "#Shorts", "#GTAVSGTAV", "#كليتش"],
 };
+
+/* ── GTA 6 WILD: crazy / epic / funny moments evaluation (channel #4) ── */
+
+export async function evaluateWildFrames(
+  frames: { index: number; framePath: string }[],
+  settings: StudioSettings
+): Promise<FrameEvaluation[] | null> {
+  if (!settings.aiEnabled || frames.length === 0) return null;
+  try {
+    const zai = await getClient();
+    const content: Array<
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string } }
+    > = [
+      {
+        type: "text",
+        text: `Rate these ${frames.length} GTA 6 frames for WILD/ENTERTAINMENT value, 0-100 each. High = clearly showing a CRAZY moment: police chase / explosion / insane stunt jump / funny physics fail / car crash / WTF glitch chaos / character ragdoll / dramatic escape. Medium = intense action with visible gameplay movement (sprinting, driving fast, shooting). Low = menus, maps, loading screens, static walking, talking heads, calm driving with no action.`,
+      },
+    ];
+    for (const f of frames) {
+      const b64 = fs.readFileSync(f.framePath).toString("base64");
+      content.push({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}` } });
+    }
+    const res = await zai.chat.completions.createVision({
+      model: settings.glmVisionModel,
+      messages: [
+        { role: "system", content: "أنت خبير محتوى فيرال يقيّم قيمة اللحظات المجنونة والمضحكة فالشورتس. أجب ONLY بصيغة JSON: {\"evaluations\":[{\"index\":0,\"score\":0,\"reason\":\"...\"}]}" },
+        { role: "user", content },
+      ],
+    });
+    const raw: string = res?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonBlock<{ evaluations: FrameEvaluation[] }>(raw);
+    if (parsed?.evaluations?.length) {
+      return parsed.evaluations
+        .filter((e) => typeof e.index === "number" && typeof e.score === "number")
+        .map((e) => ({
+          index: e.index,
+          score: Math.max(0, Math.min(100, Math.round(e.score))),
+          reason: String(e.reason ?? "").slice(0, 300),
+        }));
+    }
+    return null;
+  } catch (err) {
+    console.warn("[glm] wild evaluation unavailable:", (err as Error).message);
+    return null;
+  }
+}
+
+const WILD_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة "GTA 6 WILD" — قناة ترفيهية عن اللحظات المجنونة فـ GTA 6.
+المحتوى: مطاردات شرطة مجنونة، انفجارات، فشل مضحك (fails)، فزيك غريب، stunts خيالية، لحظات WTF، تهريب، فوضى أونلاين.
+اكتب بالعربية الدارجة الجذابة — العنوان والوصف بالعربية حصراً.
+أسلوبك: هوك قوي فأول 5 كلمات يخلق فضول أو صدمة، بلا كذب وبلا مبالغة فارغة. العنوان فيه كلمة قوية: مجنونة/مستحيل/صدمة/طريحة/ولايزد.
+أجب ONLY بصيغة JSON صحيحة، بلا markdown:
+{"title":"بالعربية، حد أقصى 60 حرف، هوك فضولي أو صادم","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTA6WILD","..."]}
+الهاشتاغات: 5-8، يجب دائما إضافة #GTA6WILD و #GTAVI، ومواضيعية مثل #Shorts #مجنونة #فشل #مطاردة.`;
+
+export async function generateWildMetadata(
+  clipContext: string,
+  settings: StudioSettings
+): Promise<ClipMetadata | null> {
+  if (!settings.aiEnabled) return null;
+  try {
+    const zai = await getClient();
+    const res = await zai.chat.completions.create({
+      model: settings.glmTextModel,
+      messages: [
+        { role: "system", content: WILD_METADATA_SYSTEM_PROMPT },
+        { role: "user", content: clipContext },
+      ],
+      temperature: 0.85,
+    });
+    const raw: string = res?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonBlock<Partial<ClipMetadata>>(raw);
+    if (parsed?.title) {
+      return {
+        title: String(parsed.title).slice(0, 100),
+        description: String(parsed.description ?? "").slice(0, 500),
+        hashtags: Array.isArray(parsed.hashtags)
+          ? parsed.hashtags.slice(0, 8).map((h) => String(h))
+          : ["#GTA6WILD", "#GTAVI", "#Shorts", "#مجنونة", "#فشل"],
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn("[glm] wild metadata unavailable:", (err as Error).message);
+    return null;
+  }
+}
+
+export const FALLBACK_WILD_METADATA: ClipMetadata = {
+  title: "لحظة مجنونة ما كنتسناهاش فـ GTA 6 💥",
+  description: "لحظة مجنونة من GTA 6 — مطاردات، فشل مضحك، وstunts خيالية — من قناة GTA 6 WILD.",
+  hashtags: ["#GTA6WILD", "#GTAVI", "#Shorts", "#مجنونة", "#فشل"],
+};

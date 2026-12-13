@@ -63,6 +63,18 @@ export interface StudioSettings {
   romanceMaxShorts: number;          // top N romance shorts per analysis
   romanceMinScore: number;           // minimum romance score (0-100) to publish
   romanceAutoPublish: boolean;       // publish at once vs manual approve
+  // ── GTA 6 WILD (channel #4, isolated — crazy/epic/funny moments) ──
+  wildEnabled: boolean;
+  wildQueries: string; // JSON string array of YouTube search queries
+  wildMaxShorts: number;
+  wildMinScore: number;
+  wildAutoPublish: boolean;
+  wildYtClientId: string;
+  wildYtClientSecret: string;
+  wildYtRefreshToken: string;
+  wildYtPrivacy: "public" | "unlisted" | "private";
+  wildKickChannels: string; // comma-separated Kick channels streaming GTA 6
+  wildTwitchChannels: string; // comma-separated Twitch channels streaming GTA 6
 }
 
 const DEFAULTS: StudioSettings = {
@@ -137,6 +149,25 @@ const DEFAULTS: StudioSettings = {
   romanceMaxShorts: 4,
   romanceMinScore: 55,
   romanceAutoPublish: true,
+  wildEnabled: false,
+  wildQueries: JSON.stringify([
+    "GTA 6 funny moments fails",
+    "GTA 6 online police chase insane",
+    "GTA 6 WTF moments compilation",
+    "GTA 6 crazy stunts gameplay",
+    "GTA 6 online chaos fails stream",
+    "GTA 6 epic chase escape",
+    "GTA 6 funny physics moments",
+  ]),
+  wildMaxShorts: 4,
+  wildMinScore: 70,
+  wildAutoPublish: true,
+  wildYtClientId: "",
+  wildYtClientSecret: "",
+  wildYtRefreshToken: "",
+  wildYtPrivacy: "public",
+  wildKickChannels: "HoneyMad,adinross,xqc",
+  wildTwitchChannels: "kaicenat,shroud",
 };
 
 export async function getSettings(): Promise<StudioSettings> {
