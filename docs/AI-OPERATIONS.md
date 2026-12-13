@@ -97,3 +97,12 @@ curl -X POST localhost:3000/api/scheduler -H 'Content-Type: application/json' -d
 - **boost قبل النشر**: `POST /api/clips/{id}/boost` بـ`{"force":true}` كيتسلط الوصف الكامل (CTA + Ko-fi + أول 60 هاشتاغ) فالـDB — بلا force، كليب عنده meta قوية كيرجع package بلا تسجيل، والنشر كياخد الوصف القديم بلا Ko-fi.
 - **dedup القنص**: كيقارن sourceUrl مع جدول Video — باش VOD ماجد يتعاود (حتى اللي فشل)، خلي الصف وحدو ومسح غير الملف.
 - **إعادة قطع كليبات مفقودة**: الساندبوكس كيقدر يمسح storage/clips — كاين `scripts/recut_clips.py`: تحمل الـVOD بالـsourceUrl، قطع بالتوقيتات المسجلة (startSec/endSec) بنفس معايير cutVerticalClip (1080×1920 + watermark). التوقيتات كتبقى صحيحة حتى إلا الـVOD طولو مختلف.
+
+## 8. الجدولة اليومية المتسلسلة (auto scheduler)
+
+- Endpoint: `POST /api/scheduler {"action":"auto"}` — جدولة + نشر فالقنوات الأربعة دفعة وحدة.
+- المنطق (`src/lib/autoschedule.ts`): كل قناة مربوطة كتاخد حتى 3 نشرات/نهار فالأوقات الذهبية (12:00 / 18:00 / 21:00 بتوقيت المغرب = 11/17/20 UTC)، كتعمر بالترتيب حسب score تنازلي، وبلا تكرار الأماكن (±90s). الأفق: 4 أيام قدام.
+- Tick داخلي: أي كليب `scheduledAt <= now` و approved وغير منشور كيتنشر دابا؛ فشل quota → إعادة برمجة 09:15.
+- القنوات غير المربوطة كيتجاهلو بأمان (main/Romance مربوطين، TIPS/WILD كتسنى credentials).
+- Cron 573657: ×3/نهار على 12:15 / 18:15 / 21:15 (المغرب) — بعد كل وقت ذهبي مباشرة.
+- Idempotent: تكرار النداء ما كيضاعفش الجدولة.

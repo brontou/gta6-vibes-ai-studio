@@ -3,6 +3,10 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { publishShort, ytConnected } from "@/lib/youtubePublish";
 import { buildAudiencePackage, enrichForPublish, isAudienceKey } from "@/lib/boost";
+import { autoScheduleAll } from "@/lib/autoschedule";
+import { romanceTick, romanceConnected } from "@/lib/romance";
+import { tipsTick, tipsConnected } from "@/lib/tips";
+import { wildTick, wildConnected } from "@/lib/wild";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +18,9 @@ export const maxDuration = 300;
  *  POST /api/scheduler
  *    { action: "schedule", clipId, at: ISO } → set scheduledAt
  *    { action: "cancel",   clipId }          → clear scheduledAt
- *    { action: "tick" }                      → publish everything that is due now
+ *    { action: "tick" }                      → publish everything that is due now (main channel)
+ *    { action: "auto" }                      → sequential daily golden-slot scheduling
+ *                                              for ALL channels + publish what is due
  */
 
 interface TickResult {
@@ -81,105 +87,140 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, clip: updated });
   }
 
-  /* ── tick: publish everything due ──────────────────────────────────── */
+  /* ── tick: publish everything due (main channel) ───────────────────── */
   if (body.action === "tick") {
-    const now = new Date();
-    const due = await db.clip.findMany({
-      where: { scheduledAt: { not: null, lte: now }, youtubeId: null },
-      include: { video: true },
-      orderBy: { scheduledAt: "asc" },
+    const res = await mainTick();
+    if (res.error) return NextResponse.json({ error: res.error, processed: 0, results: [] }, { status: 400 });
+    return NextResponse.json({ ok: true, processed: res.processed, results: res.results });
+  }
+
+  /* ── auto: sequential daily scheduling for ALL channels + due publish ── */
+  if (body.action === "auto") {
+    const plan = await autoScheduleAll();
+    const ticks: Record<string, unknown> = {};
+
+    const settings = await getSettings();
+    if (ytConnected(settings)) {
+      try { ticks.main = await mainTick(); } catch (e) { ticks.main = { error: (e as Error).message }; }
+    }
+    if (romanceConnected(settings)) {
+      try { ticks.romance = await romanceTick(); } catch (e) { ticks.romance = { error: (e as Error).message }; }
+    }
+    if (tipsConnected(settings)) {
+      try { ticks.tips = await tipsTick(); } catch (e) { ticks.tips = { error: (e as Error).message }; }
+    }
+    if (wildConnected(settings)) {
+      try { ticks.wild = await wildTick(); } catch (e) { ticks.wild = { error: (e as Error).message }; }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      plan,
+      published: Object.fromEntries(
+        Object.entries(ticks).map(([k, v]) => {
+          const t = v as { processed?: number; results?: TickResult[]; error?: string };
+          return [k, t.error ? { error: t.error } : { published: (t.results ?? []).filter((r) => r.ok).map((r) => ({ title: r.title, url: r.url })) }];
+        })
+      ),
     });
-    const results: TickResult[] = [];
+  }
 
-    if (due.length > 0) {
-      const settings = await getSettings();
-      if (!ytConnected(settings)) {
-        return NextResponse.json(
-          { error: "قناة يوتوب ماشي مربوطة — دخل الـ credentials فـ الإعدادات", processed: 0, results: [] },
-          { status: 400 }
-        );
-      }
-      for (const clip of due) {
-        try {
-          if (clip.status !== "approved") {
-            await db.clip.update({ where: { id: clip.id }, data: { scheduledAt: null } });
-            results.push({ clipId: clip.id, title: clip.title, ok: false, error: "ماشي approved — تلغات الجدولة" });
-            continue;
-          }
-          // Same duplicate guard as the manual publish endpoint.
-          const published = await db.clip.findFirst({
-            where: {
-              videoId: clip.videoId,
-              youtubeId: { not: null },
-              startSec: { gte: clip.startSec - 3, lte: clip.startSec + 3 },
-            },
-          });
-          if (published) {
-            await db.clip.update({ where: { id: clip.id }, data: { scheduledAt: null } });
-            results.push({ clipId: clip.id, title: clip.title, ok: false, error: "منشور قبل (duplicate) — تلغات الجدولة" });
-            continue;
-          }
+  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto)" }, { status: 400 });
+}
 
-          // Boost-aware metadata: use stored tags capped at YouTube's 60-hashtag
-          // rule (more than 60 → YouTube ignores ALL of them), and fill from
-          // the boost engine when metadata is missing/weak.
-          let tags: string[] = [];
-          try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
-          const weakMeta = !clip.title?.trim() || tags.filter((t) => !t.startsWith("#Shorts")).length < 3;
-          let title = clip.title || "";
-          let description = clip.description || "";
-          if (weakMeta) {
-            // Audience-aware fill (same rule as the publish route).
-            const boost = isAudienceKey(clip.audience)
-              ? buildAudiencePackage(clip, clip.audience, clip.video.filename)
-              : enrichForPublish(clip, clip.video.filename);
-            title = boost.title;
-            description = boost.description;
-            await db.clip.update({
-              where: { id: clip.id },
-              data: { title: boost.title, description: boost.description, hashtags: JSON.stringify(boost.hashtags) },
-            });
-          }
-          if (!tags.includes("#Shorts")) tags.unshift("#Shorts");
-          const descTags = tags.slice(0, 60);
-          if (!descTags.includes("#Shorts")) descTags.unshift("#Shorts");
+/* ── main channel tick (extracted so "auto" can reuse it) ─────────────── */
+async function mainTick(): Promise<{ processed: number; results: TickResult[]; error?: string }> {
+  const now = new Date();
+  const due = await db.clip.findMany({
+    where: { scheduledAt: { not: null, lte: now }, youtubeId: null },
+    include: { video: true },
+    orderBy: { scheduledAt: "asc" },
+  });
+  const results: TickResult[] = [];
 
-          const { youtubeId } = await publishShort(settings, {
-            filePath: clip.path,
-            title: title || "GTA 6 VIBES Short",
-            description:
-              `${description || title}\n\nFrom: ${clip.video.filename}\n` +
-              descTags.join(" "),
-            tags: tags.slice(0, 30).map((t) => t.replace(/^#/, "")),
-            privacy: settings.ytPrivacy,
-          });
+  if (due.length > 0) {
+    const settings = await getSettings();
+    if (!ytConnected(settings)) {
+      return { processed: 0, results: [], error: "قناة يوتوب ماشي مربوطة — دخل الـ credentials فـ الإعدادات" };
+    }
+    for (const clip of due) {
+      try {
+        if (clip.status !== "approved") {
+          await db.clip.update({ where: { id: clip.id }, data: { scheduledAt: null } });
+          results.push({ clipId: clip.id, title: clip.title, ok: false, error: "ماشي approved — تلغات الجدولة" });
+          continue;
+        }
+        // Same duplicate guard as the manual publish endpoint.
+        const published = await db.clip.findFirst({
+          where: {
+            videoId: clip.videoId,
+            youtubeId: { not: null },
+            startSec: { gte: clip.startSec - 3, lte: clip.startSec + 3 },
+          },
+        });
+        if (published) {
+          await db.clip.update({ where: { id: clip.id }, data: { scheduledAt: null } });
+          results.push({ clipId: clip.id, title: clip.title, ok: false, error: "منشور قبل (duplicate) — تلغات الجدولة" });
+          continue;
+        }
+
+        // Boost-aware metadata: use stored tags capped at YouTube's 60-hashtag
+        // rule (more than 60 → YouTube ignores ALL of them), and fill from
+        // the boost engine when metadata is missing/weak.
+        let tags: string[] = [];
+        try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
+        const weakMeta = !clip.title?.trim() || tags.filter((t) => !t.startsWith("#Shorts")).length < 3;
+        let title = clip.title || "";
+        let description = clip.description || "";
+        if (weakMeta) {
+          // Audience-aware fill (same rule as the publish route).
+          const boost = isAudienceKey(clip.audience)
+            ? buildAudiencePackage(clip, clip.audience, clip.video.filename)
+            : enrichForPublish(clip, clip.video.filename);
+          title = boost.title;
+          description = boost.description;
           await db.clip.update({
             where: { id: clip.id },
-            data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
+            data: { title: boost.title, description: boost.description, hashtags: JSON.stringify(boost.hashtags) },
           });
-          results.push({ clipId: clip.id, title: clip.title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
-        } catch (err) {
-          const msg = (err as Error).message || "";
-          // QUOTA-AWARE: daily upload cap hit → auto-reschedule this clip for
-          // the next morning (09:15 local) instead of losing the schedule.
-          if (msg.includes("exceeded the number of videos")) {
-            const next = new Date();
-            next.setDate(next.getDate() + 1);
-            next.setHours(9, 15, 0, 0);
-            await db.clip.update({
-              where: { id: clip.id },
-              data: { scheduledAt: next },
-            }).catch(() => undefined);
-            results.push({ clipId: clip.id, title: clip.title, ok: false, error: `حد يوتوب اليومي وصل — تلغى للبرمجة فـ ${next.toISOString()}` });
-          } else {
-            results.push({ clipId: clip.id, title: clip.title, ok: false, error: msg });
-          }
+        }
+        if (!tags.includes("#Shorts")) tags.unshift("#Shorts");
+        const descTags = tags.slice(0, 60);
+        if (!descTags.includes("#Shorts")) descTags.unshift("#Shorts");
+
+        const { youtubeId } = await publishShort(settings, {
+          filePath: clip.path,
+          title: title || "GTA 6 VIBES Short",
+          description:
+            `${description || title}\n\nFrom: ${clip.video.filename}\n` +
+            descTags.join(" "),
+          tags: tags.slice(0, 30).map((t) => t.replace(/^#/, "")),
+          privacy: settings.ytPrivacy,
+        });
+        await db.clip.update({
+          where: { id: clip.id },
+          data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
+        });
+        results.push({ clipId: clip.id, title: clip.title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
+      } catch (err) {
+        const msg = (err as Error).message || "";
+        // QUOTA-AWARE: daily upload cap hit → auto-reschedule this clip for
+        // the next morning (09:15 local) instead of losing the schedule.
+        if (msg.includes("exceeded the number of videos")) {
+          const next = new Date();
+          next.setDate(next.getDate() + 1);
+          next.setHours(9, 15, 0, 0);
+          await db.clip.update({
+            where: { id: clip.id },
+            data: { scheduledAt: next },
+          }).catch(() => undefined);
+          results.push({ clipId: clip.id, title: clip.title, ok: false, error: `حد يوتوب اليومي وصل — تلغى للبرمجة فـ ${next.toISOString()}` });
+        } else {
+          results.push({ clipId: clip.id, title: clip.title, ok: false, error: msg });
         }
       }
     }
-
-    return NextResponse.json({ ok: true, processed: due.length, results });
   }
 
-  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick)" }, { status: 400 });
+  return { processed: due.length, results };
 }
