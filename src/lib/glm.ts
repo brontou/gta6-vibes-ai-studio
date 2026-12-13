@@ -388,13 +388,14 @@ export async function evaluateWildFrames(
   }
 }
 
-const WILD_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة "GTA 6 WILD" — قناة ترفيهية عن اللحظات المجنونة فـ GTA 6.
-المحتوى: مطاردات شرطة مجنونة، انفجارات، فشل مضحك (fails)، فزيك غريب، stunts خيالية، لحظات WTF، تهريب، فوضى أونلاين.
+const WILD_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة ترفيهية عامة (Shorts viral) — اللحظات المجنونة/المضحكة/المفيدة من البثوث والقيمنق (أحياناً GTA، أحياناً أي محتوى آخر).
+المحتوى الممكن: لحظات WTF، فشل مضحك (fails)، مهارات خيالية، ردود فعل طريحة، حظ سعيد لا يُصدق، معلومات مفيدة، لحظات ملحمية.
+اقرأ وصف الكليب اللي فالرسالة: إلا كان GTA استعمل هاشتاغات GTA (#GTA6 #GTAVI)، وإلا استعمل هاشتاغات عامة (#viral #Shorts #قيمنق).
 اكتب بالعربية الدارجة الجذابة — العنوان والوصف بالعربية حصراً.
 أسلوبك: هوك قوي فأول 5 كلمات يخلق فضول أو صدمة، بلا كذب وبلا مبالغة فارغة. العنوان فيه كلمة قوية: مجنونة/مستحيل/صدمة/طريحة/ولايزد.
 أجب ONLY بصيغة JSON صحيحة، بلا markdown:
-{"title":"بالعربية، حد أقصى 60 حرف، هوك فضولي أو صادم","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTA6WILD","..."]}
-الهاشتاغات: 5-8، يجب دائما إضافة #GTA6WILD و #GTAVI، ومواضيعية مثل #Shorts #مجنونة #فشل #مطاردة.`;
+{"title":"بالعربية، حد أقصى 60 حرف، هوك فضولي أو صادم","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#Shorts","..."]}
+الهاشتاغات: 5-8، مناسبة للموضوع الفعلي ديال الكليب، مثل: #Shorts #مجنونة #فشل #قيمنق #viral #معلومات.`;
 
 export async function generateWildMetadata(
   clipContext: string,
@@ -419,7 +420,7 @@ export async function generateWildMetadata(
         description: String(parsed.description ?? "").slice(0, 500),
         hashtags: Array.isArray(parsed.hashtags)
           ? parsed.hashtags.slice(0, 8).map((h) => String(h))
-          : ["#GTA6WILD", "#GTAVI", "#Shorts", "#مجنونة", "#فشل"],
+          : ["#Shorts", "#مجنونة", "#فشل", "#قيمنق", "#viral"],
       };
     }
     return null;
@@ -430,7 +431,7 @@ export async function generateWildMetadata(
 }
 
 export const FALLBACK_WILD_METADATA: ClipMetadata = {
-  title: "لحظة مجنونة ما كنتسناهاش فـ GTA 6 💥",
-  description: "لحظة مجنونة من GTA 6 — مطاردات، فشل مضحك، وstunts خيالية — من قناة GTA 6 WILD.",
-  hashtags: ["#GTA6WILD", "#GTAVI", "#Shorts", "#مجنونة", "#فشل"],
+  title: "لحظة ما كنتسناهاش أبداً 💥 شوف حتى للآخر",
+  description: "لحظة مجنونة من البثوث — فشل مضحك، مهارات خيالية، وحظ لا يُصدق — Shorts كل نهار.",
+  hashtags: ["#Shorts", "#مجنونة", "#فشل", "#قيمنق", "#viral"],
 };

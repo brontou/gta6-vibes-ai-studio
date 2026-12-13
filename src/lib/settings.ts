@@ -73,6 +73,7 @@ export interface StudioSettings {
   wildYtClientSecret: string;
   wildYtRefreshToken: string;
   wildYtPrivacy: "public" | "unlisted" | "private";
+  wildTopic: string; // "any" = universal viral content (default) | "gta" = GTA only
   wildKickChannels: string; // comma-separated Kick channels streaming GTA 6
   wildTwitchChannels: string; // comma-separated Twitch channels streaming GTA 6
 }
@@ -150,14 +151,16 @@ const DEFAULTS: StudioSettings = {
   romanceMinScore: 55,
   romanceAutoPublish: true,
   wildEnabled: false,
+  // Universal entertaining queries (owner: content need NOT be GTA —
+  // broad-appeal, useful or funny, built to reach 1k views fast).
   wildQueries: JSON.stringify([
-    "GTA 6 funny moments fails",
-    "GTA 6 online police chase insane",
-    "GTA 6 WTF moments compilation",
-    "GTA 6 crazy stunts gameplay",
-    "GTA 6 online chaos fails stream",
-    "GTA 6 epic chase escape",
-    "GTA 6 funny physics moments",
+    "funny moments fails stream",
+    "insane clutch gameplay highlight",
+    "best stream fails 2026",
+    "epic win luckiest moments",
+    "funny rage moments gaming",
+    "speedrun world record attempt",
+    "funny sports fails moments",
   ]),
   wildMaxShorts: 4,
   wildMinScore: 70,
@@ -166,6 +169,7 @@ const DEFAULTS: StudioSettings = {
   wildYtClientSecret: "",
   wildYtRefreshToken: "",
   wildYtPrivacy: "public",
+  wildTopic: "any",
   wildKickChannels: "HoneyMad,adinross,xqc",
   wildTwitchChannels: "kaicenat,shroud",
 };

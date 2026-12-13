@@ -201,13 +201,24 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
         await log(`فشل البحث فـ Twitch/${ch}: ${(e as Error).message.slice(0, 100)}`);
       }
     }
-    // prefer on-topic GTA 6 VODs by title, then longest = most material.
-    // avoids burning a cycle on a reacts/IRL stream that is not GTA.
+    // Topic filter is configurable: "gta" = GTA-only (old behaviour),
+    // "any" (default now) = universal content — useful or entertaining,
+    // anything that can go viral for a general audience.
+    // Even in "any" mode, boring formats (watch-alongs, movie streams,
+    // reactions, podcasts, just-chatting) are demoted — they cut poorly
+    // into Shorts and never hit 1k views.
     const GTA_RE = /gta|grand theft auto|vi\b|online/i;
-    const onTopic = streamCands.filter((v) => GTA_RE.test(v.title));
-    const pool = onTopic.length > 0 ? onTopic : streamCands;
+    const BORING_RE = /watch(ing)?|movie|film|react|reaction|podcast|just chatting|irl|unboxing|asmr|tutorial|study|documentary/i;
+    const FUN_RE = /funny|fail|clutch|insane|epic|rage|highlight|speedrun|1v| clutch |ace|world record|wtf|chaos|lucky/i;
+    const candidates = (settings.wildTopic === "gta")
+      ? streamCands.filter((v) => GTA_RE.test(v.title))
+      : streamCands;
+    const onTopic = candidates.filter((v) => !BORING_RE.test(v.title));
+    const fun = onTopic.filter((v) => FUN_RE.test(v.title));
+    // rank: fun-titled first, then other non-boring, then everything else
+    const pool = fun.length > 0 ? fun : onTopic.length > 0 ? onTopic : candidates;
     pool.sort((a, b) => b.durationSec - a.durationSec);
-    await log(`Kick+Twitch: ${streamCands.length} VOD جديد — ${onTopic.length} على موضوع GTA`);
+    await log(`Kick+Twitch: ${streamCands.length} VOD جديد — موضوع: ${settings.wildTopic === "gta" ? `${onTopic.length} على GTA` : "عام"} — ممتع: ${fun.length}، مسحوب: ${onTopic.length} (${pool.length} فـ الpool)`);
     for (const cand of pool.slice(0, 2)) {
       await db.wildRun.update({
         where: { id: run.id },
@@ -351,7 +362,7 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
           startSec: c.start,
           endSec: c.end,
           outPath: clipPath,
-          watermarkText: "GTA 6 WILD",
+          watermarkText: "VIBES",
           outputWidth: Math.min(settings.outputWidth, settings.outputHeight),
           outputHeight: Math.max(settings.outputWidth, settings.outputHeight),
           quality: settings.quality,
@@ -371,12 +382,15 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
       await updateJob(jobId, { stage: "wild-cut", progress: 72 + Math.round((done / chosen.length) * 15), message: `💥 كليب WILD ${done}/${chosen.length}` });
     }
 
-    // metadata (wild tone, Arabic Darija, title-linted)
+    // metadata (wild tone, Arabic Darija, title-linted) — wording adapts:
+    // GTA clips keep the GTA framing, general VODs get universal framing.
     const clips = await db.wildClip.findMany({ where: { videoId } });
+    const isGtaSource = GTA_RE.test(video.title || "") || GTA_RE.test(video.filename || "");
     for (const clip of clips) {
+      const topicLabel = isGtaSource ? "GTA" : "بث مباشر / قيمنق";
       const context =
-        `كليب ترفيهي من GTA 6 ("${video.filename}")، ${Math.round(clip.endSec - clip.startSec)}s، يبدا فـ ${Math.round(clip.startSec)}s. ` +
-        `نقطة الجنون ${Math.round(clip.score)}/100. ` +
+        `كليب ترفيهي من ${topicLabel} ("${video.filename}")، ${Math.round(clip.endSec - clip.startSec)}s، يبدا فـ ${Math.round(clip.startSec)}s. ` +
+        `نقطة الجنون/الإثارة ${Math.round(clip.score)}/100. ` +
         (clip.glmReason ? `النموذج لاحظ: ${clip.glmReason}.` : "");
       const meta = (await generateWildMetadata(context, settings)) ?? FALLBACK_WILD_METADATA;
       const { clampTitle } = await import("@/lib/titleLint");
@@ -388,7 +402,7 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
 
     // auto-publish to the ISOLATED wild channel
     if (settings.wildAutoPublish && wildConnected(settings) && clips.length > 0) {
-      await updateJob(jobId, { stage: "wild-publish", progress: 95, message: "💥 كننشر على قناة GTA 6 WILD…" });
+      await updateJob(jobId, { stage: "wild-publish", progress: 95, message: "💥 كننشر على القناة…" });
       for (const clip of clips) {
         if (clip.score < settings.wildMinScore) continue;
         try {
@@ -397,7 +411,7 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
           if (!tags.includes("#Shorts")) tags.push("#Shorts");
           const { youtubeId } = await publishShortCreds(wildCreds(settings), {
             filePath: clip.path,
-            title: clip.title || "GTA 6 WILD 💥",
+            title: clip.title || "لحظة ما كنتسناهاش 💥",
             description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
             tags: tags.map((t) => t.replace(/^#/, "")),
             privacy: settings.wildYtPrivacy,
@@ -421,7 +435,7 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
     await db.video.update({ where: { id: videoId }, data: { status: "analyzed" } });
     await updateJob(jobId, {
       status: "completed", stage: "done", progress: 100,
-      message: `💥 WILD كمل: ${clips.length} كليب على قناة GTA 6 WILD`,
+      message: `💥 WILD كمل: ${clips.length} كليب`,
     });
   } catch (err) {
     const message = (err as Error).message ?? "Unknown wild pipeline error";
@@ -457,7 +471,7 @@ export async function wildTick(): Promise<{ processed: number; results: { id: st
       if (!tags.includes("#Shorts")) tags.push("#Shorts");
       const { youtubeId } = await publishShortCreds(wildCreds(settings), {
         filePath: clip.path,
-        title: clip.title || "GTA 6 WILD 💥",
+        title: clip.title || "لحظة ما كنتسناهاش 💥",
         description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
         tags: tags.map((t) => t.replace(/^#/, "")),
         privacy: settings.wildYtPrivacy,
