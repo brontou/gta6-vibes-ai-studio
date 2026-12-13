@@ -128,7 +128,77 @@ export async function POST(request: Request) {
     });
   }
 
-  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto)" }, { status: 400 });
+  /* ── publish-second: publish top approved clips NOW on channel #2 ──────
+   *  The romance-named channel is owner-managed for universal content.
+   *  Takes the best-scoring approved, NOT-scheduled main clips and uploads
+   *  them immediately with the romance channel creds (no schedule change).
+   */
+  if (body.action === "publish-second") {
+    const count = Math.max(1, Math.min(Number(body.count) || 3, 6));
+    const settings = await getSettings();
+    const { romanceCreds, romanceConnected: rc } = await import("@/lib/romance");
+    if (!rc(settings)) {
+      return NextResponse.json({ error: "القناة الثانية ماشي مربوطة" }, { status: 400 });
+    }
+    const clips = await db.clip.findMany({
+      where: { status: "approved", youtubeId: null, scheduledAt: null },
+      include: { video: { select: { filename: true } } },
+      orderBy: { score: "desc" },
+      take: count,
+    });
+    if (clips.length === 0) {
+      return NextResponse.json({ error: "ماكاينش كليبات approved واجدين" }, { status: 404 });
+    }
+    const results: TickResult[] = [];
+    const { KOFI_LINE } = await import("@/lib/boost");
+    for (const clip of clips) {
+      try {
+        let tags: string[] = [];
+        try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
+        const weakMeta = !clip.title?.trim() || tags.filter((t) => !t.startsWith("#Shorts")).length < 3;
+        let title = clip.title || "";
+        let description = clip.description || "";
+        if (weakMeta) {
+          const boost = isAudienceKey(clip.audience)
+            ? buildAudiencePackage(clip, clip.audience, clip.video.filename)
+            : enrichForPublish(clip, clip.video.filename);
+          title = boost.title;
+          description = boost.description;
+          await db.clip.update({
+            where: { id: clip.id },
+            data: { title: boost.title, description: boost.description, hashtags: JSON.stringify(boost.hashtags) },
+          });
+        }
+        if (!tags.includes("#Shorts")) tags.unshift("#Shorts");
+        const descTags = tags.slice(0, 60);
+        const { publishShortCreds } = await import("@/lib/youtubePublish");
+        const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
+          filePath: clip.path,
+          title: title || "GTA 6 VIBES Short",
+          description:
+            `${description || title}\n\nFrom: ${clip.video.filename}\n` +
+            `${KOFI_LINE}\n\n${descTags.join(" ")}`,
+          tags: tags.slice(0, 30).map((t) => t.replace(/^#/, "")),
+          privacy: settings.romanceYtPrivacy,
+        });
+        await db.clip.update({
+          where: { id: clip.id },
+          data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
+        });
+        results.push({ clipId: clip.id, title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
+      } catch (err) {
+        results.push({ clipId: clip.id, title: clip.title, ok: false, error: (err as Error).message?.slice(0, 200) });
+      }
+    }
+    return NextResponse.json({
+      ok: results.some((r) => r.ok),
+      channel: "الثانية (romance-named, WILD-managed)",
+      published: results.filter((r) => r.ok).map((r) => ({ title: r.title, url: r.url })),
+      failed: results.filter((r) => !r.ok).map((r) => ({ title: r.title, error: r.error })),
+    });
+  }
+
+  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto | publish-second)" }, { status: 400 });
 }
 
 /* ── main channel tick (extracted so "auto" can reuse it) ─────────────── */
