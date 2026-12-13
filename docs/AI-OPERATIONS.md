@@ -86,3 +86,14 @@ curl -X POST localhost:3000/api/scheduler -H 'Content-Type: application/json' -d
 - يوتيوب كيبين غير أول 3 هاشتاغات فوق العنوان — حط الأقوى فالرأس (كودر pool بالفعل هكذا).
 - تعديل فيديو منشور (description) كيتطلب صلاحية `youtube.force-ssl` — الـtoken الحالي عندو غير `youtube.upload`.
 - **Ko-fi** رابط الدعم `https://ko-fi.com/brontou` كيتضاف أوتوماتيكياً فوصف كل منصة: YouTube Shorts، Instagram Reels، TikTok، Facebook (KOFI_LINE فـ boost.ts).
+
+## 8. دروس 13 ديسمبر 2026 (قنص ليلي)
+
+- **قراءة تقدم الـpipeline**: RomanceRun/TipsRun rows كيبقاو `processing` فدورات «بلا محتوى» — راه غير كواجهة. التقدم والنتيجة الحقيقية فجدول **Job** (stage/progress/message). علاش: كودر الـrun row كيتحدث فقط فنقاط محددة؛ الـJob كيتحدث فكل خطوة. قبل أي reset، قرا Job ديال نفس الدورة.
+- **كوتا YouTube اليومية**: كل رفع = ~1600 وحدة من 10,000/نهار (Data API default) ⇒ **~6 رفعات/نهار بالضبط**. عند `uploadLimitExceeded (400)`: حبس النشر، جداول reset فـ~09:00 باريس (منتصف الليل Pacific). برمجة النشر المؤجل بـone_time cron.
+- **ردم لا نهائي عند ENOSPC**: تحميلات TIPS/Romance كيعاودو بلا حد حتى عمران الديسك. الحل: نظف storage/tmp (كاين فيه GBات من دورات قديمة)، reset الدورة، عاود.
+- **ffprobe على mpegts كامل/ناقص**: duration كيبان خايب (2094s لـVOD ديال 900s) — تحقق من آخر pts_time بـ`-read_intervals` باش تعرف الثواني المتوفرة فعلا.
+- **df ماكيصدقش فالساندبوكس (overlay quota)**: الكتابة الحقيقية تُختبر بـdd chunks (150MB×N). نظف: `.cache/puppeteer`، `.cache/ms-playwright/chromium-*` (الـpipeline ماكيستعملهمش)، `pip cache purge`، `storage/tmp/youtube/*`.
+- **boost قبل النشر**: `POST /api/clips/{id}/boost` بـ`{"force":true}` كيتسلط الوصف الكامل (CTA + Ko-fi + أول 60 هاشتاغ) فالـDB — بلا force، كليب عنده meta قوية كيرجع package بلا تسجيل، والنشر كياخد الوصف القديم بلا Ko-fi.
+- **dedup القنص**: كيقارن sourceUrl مع جدول Video — باش VOD ماجد يتعاود (حتى اللي فشل)، خلي الصف وحدو ومسح غير الملف.
+- **إعادة قطع كليبات مفقودة**: الساندبوكس كيقدر يمسح storage/clips — كاين `scripts/recut_clips.py`: تحمل الـVOD بالـsourceUrl، قطع بالتوقيتات المسجلة (startSec/endSec) بنفس معايير cutVerticalClip (1080×1920 + watermark). التوقيتات كتبقى صحيحة حتى إلا الـVOD طولو مختلف.
