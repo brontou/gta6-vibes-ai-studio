@@ -7,6 +7,7 @@ import {
 } from "@/lib/ffmpeg";
 import { evaluateWildFrames, generateWildMetadata, FALLBACK_WILD_METADATA } from "@/lib/glm";
 import { publishShortCreds, credsConnected, credsChannel, type YtCreds } from "@/lib/youtubePublish";
+import { romanceCreds } from "@/lib/romance";
 import { twitchChannelVods } from "@/lib/twitch";
 import { KOFI_LINE } from "@/lib/boost";
 import { exec } from "child_process";
@@ -34,14 +35,23 @@ async function updateJob(jobId: string, patch: Partial<{ stage: string; progress
   await db.job.update({ where: { id: jobId }, data: { ...patch } }).catch(() => undefined);
 }
 
-/* ── wild channel creds (channel #4) ─────────────────────────────────── */
+/* ── wild channel creds ────────────────────────────────────────────────
+ *  User decision: the romance-named channel is the one I manage freely —
+ *  it does NOT have to publish romance content. So when the dedicated
+ *  WILD creds are empty, WILD falls back to the romance channel creds
+ *  and publishes GTA WILD shorts there.
+ * ──────────────────────────────────────────────────────────────────── */
 
 export function wildCreds(s: StudioSettings): YtCreds {
-  return {
-    clientId: s.wildYtClientId,
-    clientSecret: s.wildYtClientSecret,
-    refreshToken: s.wildYtRefreshToken,
-  };
+  if (s.wildYtClientId && s.wildYtClientSecret && s.wildYtRefreshToken) {
+    return {
+      clientId: s.wildYtClientId,
+      clientSecret: s.wildYtClientSecret,
+      refreshToken: s.wildYtRefreshToken,
+    };
+  }
+  // fallback → the romance-named channel (full autonomy granted by owner)
+  return romanceCreds(s);
 }
 
 export function wildConnected(s: StudioSettings): boolean {

@@ -93,12 +93,18 @@ export async function autoScheduleAll(): Promise<AutoScheduleResult[]> {
   const settings = await getSettings();
   const out: AutoScheduleResult[] = [];
 
-  const modules: { key: ModuleKey; connected: boolean; label: string }[] = [
-    { key: "main", connected: ytConnected(settings), label: "الرئيسية" },
-    { key: "romance", connected: romanceConnected(settings), label: "Romance" },
-    { key: "tips", connected: tipsConnected(settings), label: "TIPS" },
-    { key: "wild", connected: wildConnected(settings), label: "WILD" },
-  ];
+  const modules: { key: ModuleKey; connected: boolean; label: string }[] = (() => {
+    const wildConn = wildConnected(settings);
+    // The romance-named channel is owned-autonomous: when WILD publishes
+    // there (creds fallback), skip romance scheduling so one channel never
+    // gets double-booked by two modules at the same golden slot.
+    return [
+      { key: "main", connected: ytConnected(settings), label: "الرئيسية" },
+      { key: "romance", connected: romanceConnected(settings) && !wildConn, label: "Romance" },
+      { key: "tips", connected: tipsConnected(settings), label: "TIPS" },
+      { key: "wild", connected: wildConn, label: "WILD (الرومانسية)" },
+    ];
+  })();
 
   for (const m of modules) {
     if (!m.connected) {

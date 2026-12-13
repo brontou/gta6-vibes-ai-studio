@@ -100,16 +100,19 @@ export async function POST(request: Request) {
     const ticks: Record<string, unknown> = {};
 
     const settings = await getSettings();
+    const wildConn = wildConnected(settings);
     if (ytConnected(settings)) {
       try { ticks.main = await mainTick(); } catch (e) { ticks.main = { error: (e as Error).message }; }
     }
-    if (romanceConnected(settings)) {
+    // Romance tick only when the romance-named channel is NOT serving WILD
+    // (WILD publishes GTA shorts there via creds fallback).
+    if (romanceConnected(settings) && !wildConn) {
       try { ticks.romance = await romanceTick(); } catch (e) { ticks.romance = { error: (e as Error).message }; }
     }
     if (tipsConnected(settings)) {
       try { ticks.tips = await tipsTick(); } catch (e) { ticks.tips = { error: (e as Error).message }; }
     }
-    if (wildConnected(settings)) {
+    if (wildConn) {
       try { ticks.wild = await wildTick(); } catch (e) { ticks.wild = { error: (e as Error).message }; }
     }
 
