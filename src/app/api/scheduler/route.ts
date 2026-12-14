@@ -204,7 +204,90 @@ export async function POST(request: Request) {
     });
   }
 
-  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto | publish-second)" }, { status: 400 });
+  /* ── publish-main: publish top approved clips NOW on the MAIN channel ──
+   *  "نشر دبا شي 7 شورت ف القناة الأساسية" — immediate upload of the
+   *  best-scoring approved, NOT-scheduled clips via the main ytCreds.
+   *  Remaining approved clips stay unscheduled for "auto" golden-slot booking.
+   */
+  if (body.action === "publish-main") {
+    const count = Math.max(1, Math.min(Number(body.count) || 7, 10));
+    const settings = await getSettings();
+    if (!ytConnected(settings)) {
+      return NextResponse.json({ error: "القناة الأساسية ماشي مربوطة" }, { status: 400 });
+    }
+    const clips = await db.clip.findMany({
+      where: { status: "approved", youtubeId: null, scheduledAt: null },
+      include: { video: { select: { filename: true } } },
+      orderBy: { score: "desc" },
+      take: count,
+    });
+    if (clips.length === 0) {
+      return NextResponse.json({ error: "ماكاينش كليبات approved واجدين" }, { status: 404 });
+    }
+    const results: TickResult[] = [];
+    const { KOFI_LINE } = await import("@/lib/boost");
+    for (const clip of clips) {
+      try {
+        // Duplicate guard (same as mainTick).
+        const dup = await db.clip.findFirst({
+          where: {
+            videoId: clip.videoId,
+            youtubeId: { not: null },
+            startSec: { gte: clip.startSec - 3, lte: clip.startSec + 3 },
+          },
+        });
+        if (dup) {
+          results.push({ clipId: clip.id, title: clip.title, ok: false, error: "منشور قبل (duplicate)" });
+          continue;
+        }
+        let tags: string[] = [];
+        try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
+        const weakMeta = !clip.title?.trim() || tags.filter((t) => !t.startsWith("#Shorts")).length < 3;
+        let title = clip.title || "";
+        let description = clip.description || "";
+        if (weakMeta) {
+          const boost = isAudienceKey(clip.audience)
+            ? buildAudiencePackage(clip, clip.audience, clip.video.filename)
+            : enrichForPublish(clip, clip.video.filename);
+          title = boost.title;
+          description = boost.description;
+          await db.clip.update({
+            where: { id: clip.id },
+            data: { title: boost.title, description: boost.description, hashtags: JSON.stringify(boost.hashtags) },
+          });
+        }
+        if (!tags.includes("#Shorts")) tags.unshift("#Shorts");
+        const descTags = tags.slice(0, 60);
+        if (!descTags.includes("#Shorts")) descTags.unshift("#Shorts");
+        const { publishShort } = await import("@/lib/youtubePublish");
+        const { youtubeId } = await publishShort(settings, {
+          filePath: clip.path,
+          title: title || "GTA 6 VIBES Short",
+          description:
+            `${description || title}\n\nFrom: ${clip.video.filename}\n` +
+            `${KOFI_LINE}\n\n${descTags.join(" ")}`,
+          tags: tags.slice(0, 30).map((t) => t.replace(/^#/, "")),
+          privacy: settings.ytPrivacy,
+        });
+        await db.clip.update({
+          where: { id: clip.id },
+          data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
+        });
+        results.push({ clipId: clip.id, title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
+      } catch (err) {
+        results.push({ clipId: clip.id, title: clip.title, ok: false, error: (err as Error).message?.slice(0, 200) });
+      }
+    }
+    return NextResponse.json({
+      ok: results.some((r) => r.ok),
+      channel: "الأساسية",
+      published: results.filter((r) => r.ok).map((r) => ({ title: r.title, url: r.url })),
+      failed: results.filter((r) => !r.ok).map((r) => ({ title: r.title, error: r.error })),
+      remainingApproved: await db.clip.count({ where: { status: "approved", youtubeId: null, scheduledAt: null } }),
+    });
+  }
+
+  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto | publish-main | publish-second)" }, { status: 400 });
 }
 
 /* ── main channel tick (extracted so "auto" can reuse it) ─────────────── */
