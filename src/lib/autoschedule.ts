@@ -142,3 +142,51 @@ export async function autoScheduleAll(): Promise<AutoScheduleResult[]> {
   }
   return out;
 }
+
+/** EXTRA slots: "other times" tier — every 3h starting from the next full
+ *  hour (so the first clip goes out almost immediately), skipping slots
+ *  already booked on the main channel. Used by action "schedule-extra". */
+export async function autoScheduleExtra(count: number): Promise<AutoScheduleResult> {
+  const settings = await getSettings();
+  if (!ytConnected(settings)) {
+    return { module: "main", connected: false, scheduled: [], skipped: "القناة الرئيسية ماشي مربوطة" };
+  }
+  const taken = (await db.clip.findMany({ where: { scheduledAt: { not: null }, youtubeId: null }, select: { scheduledAt: true } }))
+    .map((t) => (t.scheduledAt ? new Date(t.scheduledAt).getTime() : 0))
+    .filter(Boolean);
+  const clips = await db.clip.findMany({
+    where: { status: "approved", youtubeId: null, scheduledAt: null },
+    orderBy: { score: "desc" },
+    take: count,
+  });
+  if (clips.length === 0) {
+    return { module: "main", connected: true, scheduled: [], skipped: "ماكاينش كليبات approved بلا جدولة" };
+  }
+
+  // build candidate slots: first one ~30min from now ("دابا" tier),
+  // then every 3h, up to 4 days ahead
+  const slots: Date[] = [];
+  const first = new Date(Math.ceil((Date.now() + 27 * 60_000) / (15 * 60_000)) * 15 * 60_000);
+  for (let i = 0; slots.length < count && i < 32; i++) {
+    const ts = new Date(first.getTime() + i * 3 * 3600_000);
+    if (taken.some((t) => Math.abs(t - ts.getTime()) < 120_000)) continue;
+    slots.push(ts);
+  }
+
+  const scheduled: AutoScheduleResult["scheduled"] = [];
+  for (let i = 0; i < Math.min(clips.length, slots.length); i++) {
+    await db.clip.update({ where: { id: clips[i].id }, data: { scheduledAt: slots[i], status: "approved" } });
+    scheduled.push({
+      id: clips[i].id,
+      title: clips[i].title || "(بلا عنوان)",
+      score: Math.round(clips[i].score ?? 0),
+      scheduledAt: slots[i].toISOString(),
+    });
+  }
+  return {
+    module: "main",
+    connected: true,
+    scheduled,
+    skipped: slots.length < clips.length ? `جدو ${scheduled.length} من ${clips.length}` : "",
+  };
+}

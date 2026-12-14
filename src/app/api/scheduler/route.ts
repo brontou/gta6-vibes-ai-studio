@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { publishShort, ytConnected } from "@/lib/youtubePublish";
 import { buildAudiencePackage, enrichForPublish, isAudienceKey } from "@/lib/boost";
-import { autoScheduleAll } from "@/lib/autoschedule";
+import { autoScheduleAll, autoScheduleExtra } from "@/lib/autoschedule";
 import { romanceTick, romanceConnected } from "@/lib/romance";
 import { tipsTick, tipsConnected } from "@/lib/tips";
 import { wildTick, wildConnected } from "@/lib/wild";
@@ -54,7 +54,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  let body: { action?: string; clipId?: string; at?: string };
+  let body: { action?: string; clipId?: string; at?: string; count?: number };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -126,6 +126,12 @@ export async function POST(request: Request) {
         })
       ),
     });
+  }
+
+  /* ── schedule-extra: book `count` clips at "other" hourly-tier slots ── */
+  if (body.action === "schedule-extra") {
+    const res = await autoScheduleExtra(Number(body.count) || 7);
+    return NextResponse.json({ ok: res.connected, plan: res });
   }
 
   /* ── publish-second: publish top approved clips NOW on channel #2 ──────
