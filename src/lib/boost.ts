@@ -47,10 +47,7 @@ export const BOOST_PACKS: Record<string, BoostPack> = {
 
 const CTA_LINE = "فيديو جديد كل يوم — اشترك الآن حتى لا يفوتك شيء 👀🔥";
 
-/** Support link added to every published description (YouTube Shorts + Reels). */
-export const KOFI_LINE = "☕ دعم القناة: https://ko-fi.com/brontou";
 
-/** Support link added to every published description (YouTube Shorts + Reels). */
 export const KOFI_LINE = "☕ دعم القناة: https://ko-fi.com/brontou";
 
 /**
