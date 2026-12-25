@@ -117,30 +117,49 @@ export async function assertGtaBeforePublish(clipPath: string, settings: StudioS
   }
 }
 
-/** Kick VOD ids (recent) whose Kick category is Grand Theft Auto VI. null = API unreachable. */
-async function kickGta6VodIds(channel: string): Promise<Set<string> | null> {
+/* ── Kick VOD discovery (works on this IP, unlike YouTube downloads) ────
+ * Primary: /api/v2/channels/{ch}/videos?count=30 (per-VOD categories included).
+ * NOTE: the old /api/v2/channels/{ch} `recent_vods` field was REMOVED by Kick
+ * (returns empty for every channel) — that silently killed all Kick hunting.
+ * Fallback: yt-dlp flat-playlist (no category info; channels are curated).
+ */
+
+interface KickVod { id: string; url: string; title: string; durationSec: number; isGta6: boolean | null }
+
+const KICK_GTA6_RE = /grand theft auto vi|gta\s*6|gta\s*vi/i;
+
+async function kickChannelVods(channel: string): Promise<KickVod[]> {
+  // 1) JSON API — includes per-VOD subcategories
   try {
     const { stdout } = await execAsync(
-      `curl -s --max-time 25 -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -H "Accept: application/json" "https://kick.com/api/v2/channels/${channel}"`,
+      `curl -s --max-time 25 -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -H "Accept: application/json" "https://kick.com/api/v2/channels/${encodeURIComponent(channel)}/videos?count=30"`,
       { timeout: 30_000 }
     );
     const d = JSON.parse(stdout) as {
-      recent_vods?: { uuid?: string; category?: { name?: string } }[];
-    };
-    const ids = new Set<string>();
-    for (const v of d.recent_vods ?? []) {
-      const cat = String(v?.category?.name ?? "");
-      if (/grand theft auto vi|gta\s*6|gta\s*vi/i.test(cat) && v.uuid) ids.add(String(v.uuid).toLowerCase());
+      slug?: string;
+      session_title?: string;
+      duration?: number;
+      video?: { uuid?: string; status?: string } | null;
+      categories?: { name?: string }[];
+    }[];
+    if (Array.isArray(d) && d.length > 0) {
+      return d
+        .map((v) => {
+          const uuid = String(v?.video?.uuid ?? "").toLowerCase();
+          const cats = (v.categories ?? []).map((c) => String(c?.name ?? "")).join(" ");
+          return {
+            id: uuid,
+            url: `https://kick.com/${channel}/videos/${uuid}`,
+            title: String(v.session_title ?? "").slice(0, 180),
+            durationSec: Math.round((Number(v.duration) || 0) / 1000), // API returns ms
+            isGta6: cats ? KICK_GTA6_RE.test(cats) : null,
+          };
+        })
+        .filter((v) => /^[0-9a-f-]{36}$/.test(v.id) && v.durationSec > 60);
     }
-    return ids;
-  } catch {
-    return null;
-  }
-}
+  } catch { /* fall through to yt-dlp */ }
 
-/* ── Kick VOD discovery (works on this IP, unlike YouTube downloads) ──── */
-
-async function kickChannelVods(channel: string): Promise<{ id: string; url: string; title: string; durationSec: number }[]> {
+  // 2) yt-dlp fallback (no category info → isGta6 null, treated as curated)
   const { stdout } = await execAsync(
     `python3 -m yt_dlp --impersonate chrome --flat-playlist --no-warnings --print "%(id)s\t%(duration)s\t%(title)s" "https://kick.com/${channel}/videos"`,
     { timeout: 120_000 }
@@ -150,7 +169,7 @@ async function kickChannelVods(channel: string): Promise<{ id: string; url: stri
     .filter(Boolean)
     .map((line) => {
       const [id, dur, ...t] = line.split(/\t|\\t/);
-      return { id: (id ?? "").trim(), url: `https://kick.com/${channel}/videos/${(id ?? "").trim()}`, title: (t.join(" ") || "").slice(0, 180), durationSec: Number(dur) || 0 };
+      return { id: (id ?? "").trim(), url: `https://kick.com/${channel}/videos/${(id ?? "").trim()}`, title: (t.join(" ") || "").slice(0, 180), durationSec: Number(dur) || 0, isGta6: null };
     })
     .filter((v) => /^[0-9a-f-]{36}$/.test(v.id) && v.durationSec > 60);
 }
@@ -232,19 +251,24 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
     // (Kick + Twitch downloads work from this IP; YouTube bot-checks it)
     const kickChans = (settings.wildKickChannels || "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 10);
     const twitchChans = (settings.wildTwitchChannels || "").split(",").map((c) => c.trim()).filter(Boolean).slice(0, 10);
-    const streamCands: { url: string; title: string; channel: string; durationSec: number }[] = [];
+    const streamCands: { url: string; title: string; channel: string; durationSec: number; kickGta6?: boolean }[] = [];
     for (const ch of kickChans) {
       try {
         // 🔒 category gate: keep only VODs Kick categorizes as GTA VI
-        const gta6Ids = await kickGta6VodIds(ch);
+        // (API gives isGta6 per VOD; null = API had no category info →
+        // treat as curated + the fail-closed GLM gate at publish stays the
+        // final GTA VI arbiter)
         const all = await kickChannelVods(ch);
-        const vods = gta6Ids ? all.filter((v) => gta6Ids.has(v.id.toLowerCase())) : all;
-        if (gta6Ids && gta6Ids.size === 0) {
+        const gtaVods = all.filter((v) => v.isGta6 === true);
+        const unknownVods = all.filter((v) => v.isGta6 === null);
+        const vods = gtaVods.length > 0 ? gtaVods : unknownVods;
+        if (all.length > 0 && gtaVods.length === 0 && unknownVods.length === 0) {
           await log(`Kick/${ch}: حتى VOD مصنفة GTA VI — تجاوز`);
           continue;
         }
+        await log(`Kick/${ch}: ${all.length} VOD (${gtaVods.length} مصنفة GTA VI، ${unknownVods.length} بلا تصنيف)`);
         for (const v of vods.slice(0, 5)) {
-          if (!imported.has(v.url)) streamCands.push({ url: v.url, title: v.title, channel: `kick/${ch}`, durationSec: v.durationSec });
+          if (!imported.has(v.url)) streamCands.push({ url: v.url, title: v.title, channel: `kick/${ch}`, durationSec: v.durationSec, kickGta6: true });
         }
       } catch (e) {
         await log(`فشل البحث فـ Kick/${ch}: ${(e as Error).message.slice(0, 100)}`);
@@ -263,7 +287,9 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
     // Topic filter: "gta" = GTA VI ONLY (current channel rule — user locked
     // the channel to GTA 6 content: funny fails, clutch, RP moments).
     // Boring formats (watch-alongs, movies, reactions, podcasts) are demoted.
-    const BORING_RE = /watch(ing)?|movie|film|react|reaction|podcast|just chatting|irl|unboxing|asmr|tutorial|study|documentary/i;
+    // Badge/drop-farm 24/7 marathons and AFK reruns have no real gameplay
+    // moments worth clipping — demote them alongside the other boring formats.
+    const BORING_RE = /watch(ing)?|movie|film|react|reaction|podcast|just chatting|irl|unboxing|asmr|tutorial|study|documentary|badge|drops?\s*(on|24)|24\s*\/\s*7|marathon|rerun|no[- ]mic|afk/i;
     const FUN_RE = /funny|fail|clutch|insane|epic|rage|highlight|speedrun|1v| clutch |ace|world record|wtf|chaos|lucky/i;
     // Curated GTA channels: every VOD from these counts as GTA even when the
     // title has no keyword (Arabic RP streamers title in Arabic/slang).
@@ -277,9 +303,15 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
     const fun = onTopic.filter((v) => FUN_RE.test(v.title));
     // rank: fun-titled first, then other non-boring, then everything else
     const pool = fun.length > 0 ? fun : onTopic.length > 0 ? onTopic : candidates;
-    pool.sort((a, b) => b.durationSec - a.durationSec);
+    // Prefer normal gameplay sessions (30 min – 6 h). Marathon/badge-farm VODs
+    // (48 h) sort last, and some long VODs are subscriber-gated → 403.
+    pool.sort((a, b) => {
+      const rank = (c: typeof a) => (c.kickGta6 ? 0 : 1) * 100 + (c.durationSec >= 1800 && c.durationSec <= 21600 ? 0 : c.durationSec > 21600 ? 40 : 20);
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      return b.durationSec - a.durationSec;
+    });
     await log(`Kick+Twitch: ${streamCands.length} VOD جديد — موضوع: ${settings.wildTopic === "gta" ? `${onTopic.length} على GTA` : "عام"} — ممتع: ${fun.length}، مسحوب: ${onTopic.length} (${pool.length} فـ الpool)`);
-    for (const cand of pool.slice(0, 2)) {
+    for (const cand of pool.slice(0, 4)) {
       await db.wildRun.update({
         where: { id: run.id },
         data: { stage: "download", sourceUrl: cand.url, title: cand.title, channel: cand.channel, query: cand.channel, message: `كنحمل: ${cand.title.slice(0, 60)}` },
