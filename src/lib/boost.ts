@@ -50,6 +50,9 @@ const CTA_LINE = "فيديو جديد كل يوم — اشترك الآن حتى
 /** Support link added to every published description (YouTube Shorts + Reels). */
 export const KOFI_LINE = "☕ دعم القناة: https://ko-fi.com/brontou";
 
+/** Support link added to every published description (YouTube Shorts + Reels). */
+export const KOFI_LINE = "☕ دعم القناة: https://ko-fi.com/brontou";
+
 /**
  * YouTube hard rule: a video with MORE than 60 hashtags gets ALL hashtags
  * ignored by YouTube. So the description carries the TOP 60 of the pool.
