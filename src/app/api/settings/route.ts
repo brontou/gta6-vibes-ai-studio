@@ -4,7 +4,10 @@ import { getSettings, saveSettings, type StudioSettings } from "@/lib/settings";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const SECRET_FIELDS = ["storageAccessKey", "storageSecretKey"] as const;
+const SECRET_FIELDS = [
+  "storageAccessKey", "storageSecretKey",
+  "tgStorageBotToken", "tgControlBotToken",
+] as const;
 const MASK = "\u2022\u2022\u2022\u2022"; // ••••
 
 function maskSecret(value: string): string {

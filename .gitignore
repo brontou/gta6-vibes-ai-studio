@@ -63,3 +63,8 @@ server.log
 /examples/
 /db/*.db-journalstorage/
 .git/lfs
+
+# large media / build artifacts
+absi_vod3.mp4
+build-run/
+*.mp4

@@ -6,9 +6,9 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity, BadgeCheck, Ban, Check, Clapperboard, Clock, Cloud, CloudUpload, Download, FileVideo,
-  LayoutDashboard, Loader2, Play, RefreshCw, Settings2, Skull, Sparkles,
+  Globe, LayoutDashboard, Loader2, Play, RefreshCw, Settings2, Skull, Sparkles,
   Trash2, Upload, Wand2, X, Zap, Scissors, BrainCircuit, Youtube, Rocket, Package, Target, Crosshair,
-  Heart, Terminal as TerminalIcon,
+  Heart, Terminal as TerminalIcon, Send, CloudOff, HardDrive, MessagesSquare,
 } from 'lucide-react';
 
 /* ─────────────────────────── types ─────────────────────────── */
@@ -22,6 +22,12 @@ interface VideoT {
 interface JobT {
   id: string; status: string; stage: string; progress: number; message: string; error?: string | null;
   stagesLog?: unknown; // JSON string or array; entries: {stage,message,ts} or plain strings
+}
+interface BrowsHuntT {
+  kick_channels?: { channel: string; kickUrl: string; vodsUrl: string; cardText: string; gta6: boolean; mixed: boolean }[];
+  kick_vods?: { channel: string; url: string; title: string }[];
+  youtube?: { url: string; title: string }[];
+  query?: string; at?: string;
 }
 
 /** Safely parse a job's stagesLog (string | array | garbage) into renderable entries. */
@@ -67,6 +73,8 @@ interface SettingsT {
   ytAccessToken: string; ytPrivacy: string; ytAutoPublish: boolean;
   storageUploadEnabled?: boolean; storageDeleteLocalAfterUpload?: boolean; storageRetentionDays?: number;
   storageAccessKey?: string; storageSecretKey?: string; storageBucket?: string; storageEndpoint?: string;
+  browsQuery?: string; browsDashboard?: boolean;
+  captionsEnabled?: boolean; verticalFraming?: string;
 }
 type StorageObjT = { key: string; sizeBytes: number; sizeMb: number; lastModified: string; isVideo: boolean; videoId?: string | null };
 type StorageVideoT = {
@@ -83,6 +91,34 @@ type StorageDataT = {
   settings: { storageUploadEnabled: boolean; storageDeleteLocalAfterUpload: boolean; storageRetentionDays: number };
 };
 type StorageTestT = { ok: boolean; configured: boolean; provider: string | null; steps: { name: string; ok: boolean; detail: string; ms?: number }[] };
+type TgStatusT = {
+  enabled: boolean; configured: boolean;
+  connection: { ok: boolean; username?: string; error?: string } | null;
+  chatId: string; chunkSizeMb: number; deleteLocalAfterUpload: boolean; retentionDays: number;
+  controlBot: { configured: boolean; running: boolean; adminPaired: boolean };
+  counts: { clips: number; chunks: number; storedBytesMb: number; failed: number; storedClips: number };
+  transfers: { ref: string; kind: string; kindOp: string; percent: number; chunksDone: number; chunksTotal: number }[];
+  diskFreeGb: number;
+  logs: { ts: string; clipRef: string; level: string; message: string }[];
+};
+type TgClipT = {
+  id: string; kind: string; clipId: string; filename: string; sizeMb: number;
+  sha256: string; totalChunks: number; uploadedChunks: number; status: string;
+  error: string | null; localDeleted: boolean; restoredPath: string | null;
+  uploadedAt: string | null; createdAt: string;
+  chunks: { index: number; status: string; sizeBytes: number; sha256: string; attempts: number; error: string | null }[];
+};
+type TgDataT = {
+  status: TgStatusT;
+  clips: TgClipT[];
+  settings: {
+    tgStorageEnabled: boolean; tgStorageBotToken: string; tgControlBotToken: string;
+    tgChatId: string; tgAdminChatId: string; tgChunkSizeMb: number;
+    tgDeleteLocalAfterUpload: boolean; tgRetentionDays: number;
+  };
+  bot: { running: boolean; adminPaired: boolean; botUsername?: string };
+};
+type TgTestT = { ok: boolean; steps: { name: string; ok: boolean; detail: string; ms?: number }[] };
 type StatsT = {
   videoCount: number; clipCount: number; approved: number; rejected: number;
   pending: number; totalMinutes: number; totalGb: number; avgScore: number;
@@ -118,6 +154,8 @@ const SECTIONS = [
   { id: 'hunter', label: 'القنّاص الذكي', icon: Crosshair },
   { id: 'schedule', label: 'جدولة النشر', icon: Clock },
   { id: 'storage', label: 'التخزين السحابي', icon: Cloud },
+  { id: 'telegram', label: 'تيليجرام سحابي', icon: Send },
+  { id: 'brows', label: 'متصفح البحث', icon: Globe },
   { id: 'settings', label: 'الإعدادات', icon: Settings2 },
 ] as const;
 
@@ -434,6 +472,10 @@ export default function StudioPage() {
   const [storageTest, setStorageTest] = useState<StorageTestT | null>(null);
   const [storageTesting, setStorageTesting] = useState(false);
   const [storageBusy, setStorageBusy] = useState<string | null>(null);
+  const [tgData, setTgData] = useState<TgDataT | null>(null);
+  const [tgBusy, setTgBusy] = useState<string | null>(null);
+  const [tgTest, setTgTest] = useState<TgTestT | null>(null);
+  const [tgTesting, setTgTesting] = useState(false);
   const [fbUp, setFbUp] = useState(false);
   const [fbPct, setFbPct] = useState(0);
   const [fbPhase, setFbPhase] = useState<'local' | 'cloud'>('local');
@@ -539,6 +581,60 @@ export default function StudioPage() {
     const t = setInterval(() => void loadStorage(), 2500);
     return () => clearInterval(t);
   }, [section, loadStorage]);
+
+  /* 📦 Telegram Cloud Storage — load + poll while visible */
+  const loadTg = useCallback(async () => {
+    const r = await fetch('/api/tcse');
+    if (r.ok) setTgData((await r.json()) as TgDataT);
+  }, []);
+  useEffect(() => {
+    if (section !== 'telegram') return;
+    void loadTg();
+    const t = setInterval(() => void loadTg(), 3000);
+    return () => clearInterval(t);
+  }, [section, loadTg]);
+  async function tgAction(label: string, body: Record<string, unknown>, okMsg?: string) {
+    setTgBusy(label);
+    try {
+      const r = await fetch('/api/tcse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await safeJson(r) as Record<string, unknown>;
+      if (!r.ok) throw new Error(String(d.error ?? 'فشل الإجراء'));
+      if (okMsg) notify(okMsg);
+      await loadTg();
+      return d;
+    } catch (e) {
+      notify((e as Error).message || 'فشل', 'err');
+      return null;
+    } finally {
+      setTgBusy(null);
+    }
+  }
+  async function tgPatch(patch: Record<string, unknown>) {
+    setTgBusy('patch');
+    try {
+      const r = await fetch('/api/tcse', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+      const d = await safeJson(r) as Record<string, unknown>;
+      if (!r.ok) throw new Error(String(d.error ?? 'فشل الحفظ'));
+      notify('تسجل ✅');
+      await loadTg();
+    } catch (e) {
+      notify((e as Error).message || 'فشل الحفظ', 'err');
+    } finally {
+      setTgBusy(null);
+    }
+  }
+  async function tgRunTest() {
+    setTgTesting(true); setTgTest(null);
+    try {
+      const r = await fetch('/api/tcse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'test' }) });
+      setTgTest((await r.json()) as TgTestT);
+      await loadTg();
+    } catch (e) {
+      setTgTest({ ok: false, steps: [{ name: 'request', ok: false, detail: (e as Error).message }] });
+    } finally {
+      setTgTesting(false);
+    }
+  }
 
   async function storageRunTest() {
     setStorageTesting(true); setStorageTest(null);
@@ -1177,6 +1273,24 @@ export default function StudioPage() {
               </button>
             </div>
           </NeonCard>
+
+          {/* 🌐 BROWS CARD — compact, full manager in its own section */}
+          {settings?.browsDashboard !== false && (
+            <NeonCard className="p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#42c8ff]/15"><Globe className="h-4 w-4 text-[#42c8ff]" /></div>
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-white/80">Brows — بحث بمتصفح حقيقي</h3>
+                </div>
+                <button onClick={() => setSection('brows')} className="text-xs font-bold uppercase tracking-wider text-[#42c8ff] hover:text-white">مدير المتصفح ←</button>
+              </div>
+              <p className="mb-3 text-xs leading-relaxed text-white/45">browser-use كيفتح Chromium ويدور على Kick وYouTube على محتوى GTA VI. البحث الكامل، النتائج والاستيراد كاينين فـ <b className="text-[#42c8ff]">متصفح البحث</b>.</p>
+              <button onClick={() => setSection('brows')}
+                className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#42c8ff] to-[#b967ff] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(66,200,255,0.3)]">
+                <Globe className="h-3.5 w-3.5" /> افتح المدير
+              </button>
+            </NeonCard>
+          )}
 
           {/* VIDEOS BLOCK */}
           <NeonCard className="p-5">
@@ -2810,6 +2924,472 @@ FILEBASE_BUCKET=gta6-vibes
     );
   }
 
+  function TelegramSection() {
+    const st = tgData?.status;
+    const clips = tgData?.clips ?? [];
+    const cfg = tgData?.settings;
+    const tgStatusBadge = (v: TgClipT) => {
+      const map: Record<string, [string, string]> = {
+        pending: ['فالطابور', 'bg-yellow-500/15 text-yellow-400'],
+        uploading: ['كنيرفع…', 'bg-blue-500/15 text-blue-400'],
+        stored: ['مخزن ✅', 'bg-emerald-500/15 text-emerald-400'],
+        failed: ['فشل', 'bg-red-500/15 text-red-400'],
+      };
+      const [label, cls] = map[v.status] ?? map.pending;
+      return <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${cls}`}>{label}</span>;
+    };
+    const kindBadge = (k: string) => {
+      const map: Record<string, [string, string]> = {
+        main: ['أساسية', 'bg-[#b967ff]/20 text-[#d0a4ff]'],
+        wild: ['WILD', 'bg-[#ff2d78]/20 text-[#ff8fb0]'],
+        romance: ['رومانس', 'bg-pink-500/15 text-pink-300'],
+        tips: ['TIPS', 'bg-[#ff8c42]/20 text-[#ffb37d]'],
+      };
+      const [label, cls] = map[k] ?? ['?', 'bg-white/10 text-white/60'];
+      return <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${cls}`}>{label}</span>;
+    };
+    return (
+      <div className="space-y-6">
+        <SectionTitle icon={Send} title="تيليجرام سحابي" subtitle="TCSE — تخزين الكليبات فتيليجرام بأجزاء 19MB، والديسك يبقى خاوي. اختياري 100%: مطفي افتراضياً، والسيرفر خدام عادي بلا بيه." />
+
+        {!st || !cfg ? (
+          <NeonCard className="p-8"><Loader2 className="h-6 w-6 animate-spin text-white/40" /></NeonCard>
+        ) : (
+          <>
+            {/* ── master toggle (ON-DEMAND) ── */}
+            <NeonCard className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${st.enabled ? 'bg-emerald-500/15' : 'bg-white/5'}`}>
+                    {st.enabled ? <HardDrive className="h-6 w-6 text-emerald-400" /> : <CloudOff className="h-6 w-6 text-white/40" />}
+                  </span>
+                  <div>
+                    <div className="text-base font-black text-white">
+                      Telegram Cloud Storage: {st.enabled ? 'ON 🟢' : 'OFF ⚪'}
+                    </div>
+                    <div className="text-xs text-white/45">
+                      {st.enabled
+                        ? 'الكليبات الجديدة غادي تتقطع لأجزاء 19MB وترفع لتيليجرام، والأصل المحلي يتحيد بعد التحقق'
+                        : 'مطفي — السيرفر خدام بالضبط كيما قبل (صفر تغيير فالسلوك)'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    const msg = st.enabled
+                      ? 'غادي تطفي التخزين السحابي — السيرفر يبقى خدام عادي. مكمل؟'
+                      : 'غادي تشعل تخزين تيليجرام: الكليبات الجديدة غادي ترفع لأجزاء فتيليجرام. مكمل؟';
+                    if (!window.confirm(msg)) return;
+                    void tgAction('toggle', { action: 'toggle', enabled: !st.enabled }, st.enabled ? 'التخزين تطفى ⚪' : 'التخزين شعل 🟢');
+                  }}
+                  disabled={tgBusy === 'toggle'}
+                  className={`flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-black uppercase tracking-wider text-white transition disabled:opacity-40 ${
+                    st.enabled ? 'bg-gradient-to-r from-red-500 to-[#ff2d78] hover:opacity-90' : 'bg-gradient-to-r from-[#b967ff] to-[#ff2d78] hover:opacity-90'
+                  }`}>
+                  {tgBusy === 'toggle' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {st.enabled ? 'طفي' : 'شعل'}
+                </button>
+              </div>
+
+              {/* connection */}
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  ['بوت التخزين', st.connection?.ok ? `@${st.connection.username ?? ''}` : (st.connection?.error ?? 'غير مربوط'), st.connection?.ok],
+                  ['محادثة التخزين', cfg.tgChatId ? cfg.tgChatId : 'ماشي مربوطة', Boolean(cfg.tgChatId)],
+                  ['بوت التحكم', st.controlBot.running ? 'خدام 🟢' : (st.controlBot.configured ? 'مربوط (ماشي شغال)' : 'غير مربوط'), st.controlBot.running],
+                  ['محادثة المدير', cfg.tgAdminChatId ? cfg.tgAdminChatId : 'صيفط /start للبوت', Boolean(cfg.tgAdminChatId)],
+                ].map(([label, val, ok]) => (
+                  <div key={String(label)} className="rounded-xl border border-white/10 bg-black/30 p-3">
+                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-white/45">
+                      {ok ? <Check className="h-3 w-3 text-emerald-400" /> : <X className="h-3 w-3 text-red-400" />} {label}
+                    </div>
+                    <div className={`mt-0.5 truncate font-mono text-xs ${ok ? 'text-white/80' : 'text-yellow-300/80'}`} dir="ltr">{String(val)}</div>
+                  </div>
+                ))}
+              </div>
+            </NeonCard>
+
+            {/* ── pairing instructions ── */}
+            {(!cfg.tgChatId || !st.connection?.ok) && (
+              <NeonCard className="p-6">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/80"><MessagesSquare className="h-4 w-4 text-[#ff2d78]" /> ربط تيليجرام (خطوتين)</h3>
+                <ol className="list-inside list-decimal space-y-1.5 text-sm leading-relaxed text-white/55">
+                  <li>حل تيليجرام وصيفط <span className="font-mono text-[#f9a8d4]">/start</span> لبوت التخزين <span className="font-mono text-[#f9a8d4]">@gtaviclup_bot</span> (ولا لمجموعة وحدة والبوت عضو فيها).</li>
+                  <li>رجع هنا ودوز «رصد المحادثة» — الاستوديو غادي يلقى chat_id ويسجلها بوحدو.</li>
+                </ol>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={() => void tgAction('pair', { action: 'pair' }, 'تم الربط ✅')}
+                    disabled={tgBusy === 'pair'}
+                    className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#b967ff] to-[#ff2d78] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-40">
+                    {tgBusy === 'pair' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />} رصد المحادثة
+                  </button>
+                  <button onClick={() => void loadTg()} className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white/60 transition hover:bg-white/10">
+                    <RefreshCw className="h-4 w-4" />
+                  </button>
+                </div>
+              </NeonCard>
+            )}
+
+            {/* ── stats ── */}
+            <NeonCard className="p-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                {[
+                  ['كليبات مخزنة', `${st.counts.storedClips}/${st.counts.clips}`],
+                  ['أجزاء (chunks)', String(st.counts.chunks)],
+                  ['الحجم المخزن', `${st.counts.storedBytesMb} MB`],
+                  ['فاشلين', String(st.counts.failed)],
+                  ['الديسك الحر', `${st.diskFreeGb} GB`],
+                ].map(([label, val]) => (
+                  <div key={label} className="rounded-xl border border-white/10 bg-black/30 p-3 text-center">
+                    <div className="text-lg font-black text-[#ff2d78]">{val}</div>
+                    <div className="text-[10px] uppercase tracking-wider text-white/45">{label}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* live transfers */}
+              {st.transfers.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-white/60">نقل نشيط</h4>
+                  {st.transfers.map((t) => (
+                    <div key={t.ref} className="rounded-xl border border-white/10 bg-black/30 p-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-mono text-white/70" dir="ltr">{t.ref}</span>
+                        <span className="text-white/50">{t.kindOp === 'upload' ? '⬆️ رفع' : '⬇️ استرجاع'} {t.percent}% · {t.chunksDone}/{t.chunksTotal}</span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#b967ff] to-[#ff2d78] transition-all" style={{ width: `${Math.max(3, t.percent)}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* actions */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button onClick={() => void tgRunTest()} disabled={tgTesting}
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#b967ff] to-[#ff2d78] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:opacity-90 disabled:opacity-40">
+                  {tgTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />} اختبار رفع/جلب (SHA-256)
+                </button>
+                <button onClick={() => void tgAction('retry', { action: 'retry' }, 'عاود الفاشلين ✅')} disabled={tgBusy === 'retry'}
+                  className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-white/70 transition hover:bg-white/10 disabled:opacity-40">
+                  {tgBusy === 'retry' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} عاود الفاشلين ({st.counts.failed})
+                </button>
+                <button onClick={() => void tgAction('recover', { action: 'recover' }, 'تعافى الانقطاعات ✅')} disabled={tgBusy === 'recover'}
+                  className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-white/70 transition hover:bg-white/10 disabled:opacity-40">
+                  {tgBusy === 'recover' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />} تعافي الانقطاعات
+                </button>
+                <button onClick={() => void tgAction('prune', { action: 'prune' }, 'التنظيف كمّل ✅')} disabled={tgBusy === 'prune'}
+                  className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-white/70 transition hover:bg-white/10 disabled:opacity-40">
+                  {tgBusy === 'prune' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} نظف حسب المدة
+                </button>
+                <button onClick={() => void tgAction(st.controlBot.running ? 'bot-stop' : 'bot-start', { action: st.controlBot.running ? 'bot-stop' : 'bot-start' }, 'تسجل ✅')}
+                  disabled={tgBusy === 'bot-start' || tgBusy === 'bot-stop'}
+                  className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-white/70 transition hover:bg-white/10 disabled:opacity-40">
+                  <MessagesSquare className="h-4 w-4" /> {st.controlBot.running ? 'وقف بوت التحكم' : 'شغل بوت التحكم'}
+                </button>
+              </div>
+
+              {/* test result */}
+              {tgTest && (
+                <div className="mt-4 space-y-1.5 rounded-xl border border-white/10 bg-black/30 p-4">
+                  {tgTest.steps.map((s, i) => (
+                    <div key={i} className="flex items-start gap-2 text-xs">
+                      {s.ok ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" /> : <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />}
+                      <span className="font-bold text-white/80">{s.name}</span>
+                      <span className={s.ok ? 'text-white/50' : 'text-red-300'}>{s.detail}{s.ms ? ` (${s.ms}ms)` : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </NeonCard>
+
+            {/* ── policy config ── */}
+            <NeonCard className="p-6">
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/80">سياسة التخزين</h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                  <span className="text-sm text-white/70">حجم الجزء (MB) — 19 هو الحد الآمن للتحميل من Bot API</span>
+                  <input type="number" min={1} max={19} defaultValue={cfg.tgChunkSizeMb}
+                    onBlur={(e) => void tgPatch({ tgChunkSizeMb: Number(e.target.value) || 19 })}
+                    className="w-16 rounded-lg border border-white/15 bg-black/40 px-2 py-1 text-center text-sm font-bold text-white outline-none" dir="ltr" />
+                </div>
+                <label className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                  <span className="text-sm text-white/70">حيد النسخة المحلية بعد التحقق الكامل<br /><span className="text-[11px] text-white/40">الأصل يتحيد فقط منين كل الأجزاء يتحققو عند تيليجرام</span></span>
+                  <input type="checkbox" checked={cfg.tgDeleteLocalAfterUpload}
+                    onChange={(e) => void tgPatch({ tgDeleteLocalAfterUpload: e.target.checked })}
+                    className="h-5 w-5 accent-[#ff2d78]" />
+                </label>
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                  <span className="text-sm text-white/70">مدة الاحتفاظ فتيليجرام (0 = للأبد)</span>
+                  <div className="flex items-center gap-2">
+                    <input type="number" min={0} max={3650} defaultValue={cfg.tgRetentionDays}
+                      onBlur={(e) => void tgPatch({ tgRetentionDays: Number(e.target.value) || 0 })}
+                      className="w-16 rounded-lg border border-white/15 bg-black/40 px-2 py-1 text-center text-sm font-bold text-white outline-none" dir="ltr" />
+                    <span className="text-xs text-white/40">يوم</span>
+                  </div>
+                </div>
+              </div>
+            </NeonCard>
+
+            {/* ── history: stored clips ── */}
+            <NeonCard className="p-6">
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/80">سجل التخزين ({clips.length})</h3>
+              {clips.length === 0 ? (
+                <p className="text-sm text-white/40">{st.enabled ? 'السجل خاوي — أول كليب جديد غادي يظهر هنا.' : 'الميزة مطفية — شعلها باش تبدا.'}</p>
+              ) : (
+                <div className="space-y-2">
+                  {clips.map((c) => (
+                    <div key={c.id} className="rounded-xl border border-white/10 bg-black/30 px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            {kindBadge(c.kind)}
+                            <span className="truncate text-sm font-bold text-white">{c.filename}</span>
+                            {tgStatusBadge(c)}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-white/45">
+                            <span>{c.sizeMb} MB</span>
+                            <span>أجزاء {c.uploadedChunks}/{c.totalChunks}</span>
+                            <span className="font-mono text-white/30" dir="ltr">sha256:{c.sha256.slice(0, 12)}…</span>
+                            <span className={c.localDeleted ? 'text-emerald-400' : 'text-white/30'}>{c.localDeleted ? '● المحلي محيود' : '● المحلي كاين'}</span>
+                            {c.restoredPath && <span className="text-blue-300">↩ مسترجع للنشر</span>}
+                            {c.error && <span className="text-red-300">{c.error}</span>}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => void tgAction(`restore-${c.id}`, { action: 'restore', kind: c.kind, clipId: c.clipId }, 'الاسترجاع بدا ⬇️ — تبع التقدم هنا')}
+                            disabled={tgBusy === `restore-${c.id}` || c.status !== 'stored'}
+                            className="flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-xs font-bold text-white/70 transition hover:bg-white/10 disabled:opacity-30">
+                            {tgBusy === `restore-${c.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} استرجاع
+                          </button>
+                          <button onClick={() => void tgAction(`del-local-${c.id}`, { action: 'delete-local', kind: c.kind, clipId: c.clipId }, 'النسخة المحلية تحيدات 🧹')}
+                            disabled={tgBusy === `del-local-${c.id}` || c.status !== 'stored' || c.localDeleted}
+                            className="flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-xs font-bold text-white/70 transition hover:bg-white/10 disabled:opacity-30">
+                            {tgBusy === `del-local-${c.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CloudUpload className="h-3.5 w-3.5" />} حيد المحلي
+                          </button>
+                          <button onClick={() => { if (window.confirm('مسح نهائي: الأجزاء من تيليجرام + السجلات؟')) void tgAction(`purge-${c.id}`, { action: 'purge', kind: c.kind, clipId: c.clipId }, 'تسحب ✅'); }}
+                            disabled={tgBusy === `purge-${c.id}`}
+                            className="shrink-0 rounded-lg bg-red-500/10 p-1.5 text-red-400 transition hover:bg-red-500/20 disabled:opacity-30">
+                            {tgBusy === `purge-${c.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                      {/* per-chunk strip */}
+                      {c.chunks.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {c.chunks.map((ch) => (
+                            <span key={ch.index} title={`part_${String(ch.index).padStart(3, '0')} · ${ch.status} · ${(ch.sizeBytes / 1024 / 1024).toFixed(1)}MB${ch.error ? ' · ' + ch.error : ''}`}
+                              className={`rounded px-1.5 py-0.5 font-mono text-[9px] ${
+                                ch.status === 'uploaded' ? 'bg-emerald-500/15 text-emerald-400' :
+                                ch.status === 'uploading' ? 'bg-blue-500/15 text-blue-400' :
+                                ch.status === 'failed' ? 'bg-red-500/15 text-red-400' : 'bg-white/10 text-white/40'
+                              }`} dir="ltr">
+                              p{String(ch.index).padStart(3, '0')}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </NeonCard>
+
+            {/* ── logs ── */}
+            <NeonCard className="p-6">
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/80">السجل المفصل</h3>
+              {st.logs.length === 0 ? (
+                <p className="text-sm text-white/40">مازال ماكاينش أحداث.</p>
+              ) : (
+                <div className="space-y-1 font-mono text-[11px]" dir="rtl">
+                  {st.logs.map((l, i) => (
+                    <div key={i} className={`flex gap-2 rounded px-2 py-0.5 ${
+                      l.level === 'err' ? 'bg-red-500/10 text-red-300' :
+                      l.level === 'ok' ? 'bg-emerald-500/10 text-emerald-300' :
+                      l.level === 'warn' ? 'bg-yellow-500/10 text-yellow-300' : 'text-white/50'
+                    }`}>
+                      <span className="shrink-0 text-white/30" dir="ltr">{new Date(l.ts).toLocaleTimeString()}</span>
+                      <span className="shrink-0 text-white/35" dir="ltr">[{l.clipRef}]</span>
+                      <span className="min-w-0 flex-1">{l.message}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </NeonCard>
+
+            {/* ── setup help ── */}
+            <NeonCard className="p-6">
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-white/80">كيفاش خدمة النظام خدامة</h3>
+              <ol className="list-inside list-decimal space-y-1.5 text-sm leading-relaxed text-white/55">
+                <li>شعل <b>Telegram Cloud Storage</b> من الزر فوق — بدون هاد الخطوة ما كيتغير والو.</li>
+                <li>صيفط <span className="font-mono text-[#f9a8d4]">/start</span> لـ<b>@gtaviclup_bot</b> ودوز «رصد المحادثة» (محادثة التخزين).</li>
+                <li>صيفط <span className="font-mono text-[#f9a8d4]">/start</span> لـ<b>@gtavis_bot</b> — هادا بوت التحكم: قائمة بأزرار + أوامر AI مباشرة من تيليجرام.</li>
+                <li>الكليبات الجديدة تتقطع لأجزاء 19MB وترفع بترتيبها (part_001, part_002 …) مع SHA-256 لكل جزء.</li>
+                <li>منين النشر يطلب الفيديو: يجيب الأجزاء بالترتيب، يتحقق من SHA-256 الكامل، وينشر — ومن بعد يحيد النسخة المسترجعة.</li>
+              </ol>
+              <pre className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-black/50 p-4 font-mono text-xs leading-relaxed text-white/70" dir="ltr">{`# .env (تقدر تبدلها من هنا ولا من الإعدادات)
+TELEGRAM_STORAGE_ENABLED=false   # OFF افتراضياً
+TELEGRAM_BOT_TOKEN=***  (بوت التخزين @gtaviclup_bot)
+TELEGRAM_CONTROL_BOT_TOKEN=***  (بوت التحكم @gtavis_bot)
+TELEGRAM_CHAT_ID=                # كيتعبى تلقائياً بعد الربط
+TELEGRAM_CHUNK_SIZE_MB=19`}</pre>
+            </NeonCard>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  /* 🌐 BROWS SECTION — full real-browser hunt manager */
+  function BrowsSection() {
+    const [browsQuery, setBrowsQuery] = useState(settings?.browsQuery || 'gta 6');
+    const [browsBusy, setBrowsBusy] = useState(false);
+    const [browsRes, setBrowsRes] = useState<BrowsHuntT | null>(null);
+    const [browsImporting, setBrowsImporting] = useState<string | null>(null);
+    const [browsAt, setBrowsAt] = useState<string | null>(null);
+
+    /* restore last hunt result on mount (server keeps it in memory) */
+    useEffect(() => {
+      let dead = false;
+      (async () => {
+        try {
+          const r = await fetch('/api/brows');
+          if (!r.ok || dead) return;
+          const d = await safeJson(r) as { busy?: boolean; last?: { at: string; query: string; result: BrowsHuntT } | null };
+          if (d.last?.result) { setBrowsRes(d.last.result); setBrowsAt(d.last.at); }
+          if (d.busy && !dead) { setBrowsBusy(true); }
+        } catch { /* ignore */ }
+      })();
+      return () => { dead = true; };
+    }, []);
+
+    const browsHuntNow = async () => {
+      setBrowsBusy(true);
+      setBrowsRes(null);
+      notify('🌐 Brows كيفتح المتصفح ويقلب على محتوى GTA VI… (10-60 ث)');
+      try {
+        const r = await fetch('/api/brows', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hunt', query: browsQuery }) });
+        const d = await safeJson(r);
+        if (!r.ok) throw new Error(String(d.error ?? 'فشل البحث'));
+        setBrowsRes({ ...(d.result ?? d), query: d.query, at: d.at } as BrowsHuntT);
+        setBrowsAt(typeof d.at === 'string' ? d.at : null);
+        notify('🌐 Brows لقا نتائج — شوفهم تحت');
+      } catch (e) { notify((e as Error).message, 'err'); }
+      finally { setBrowsBusy(false); }
+    };
+    const browsImport = async (url: string) => {
+      setBrowsImporting(url);
+      try {
+        const r = await fetch('/api/brows', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'import', url }) });
+        const d = await safeJson(r);
+        if (!r.ok) throw new Error(String(d.error ?? 'فشل الاستيراد'));
+        notify('📥 تحمّل وبدى التحليل — بوابة GTA غادي تحقق المحتوى');
+      } catch (e) { notify((e as Error).message, 'err'); }
+      finally { setBrowsImporting(null); }
+    };
+
+    const gtaChannels = browsRes?.kick_channels?.filter((c) => c.gta6) ?? [];
+
+    return (
+      <div className="space-y-6">
+        <SectionTitle icon={Globe} title="متصفح البحث — Brows" subtitle="مدير البحث الحقيقي بمتصفح browser-use على Kick و YouTube" />
+
+        {/* hunt controls */}
+        <NeonCard className="p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/80">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#42c8ff]/15"><Globe className="h-4 w-4 text-[#42c8ff]" /></span>
+              بحث جديد بمتصفح حقيقي
+            </h3>
+            {browsBusy && <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#42c8ff]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Chromium خدام… كيقلب فالمواقع</span>}
+            {!browsBusy && browsAt && <span className="text-[11px] text-white/35">آخر بحث: {new Date(browsAt).toLocaleString('ar')}</span>}
+          </div>
+          <p className="mb-4 text-xs leading-relaxed text-white/45">
+            كيتجاوز الحجب ويجيب قنوات Kick وVODs ونتائج YouTube — كل استيراد كيدوز من بوابة تحقق GTA قبل أي معالجة ولا نشر.
+          </p>
+          <div className="flex gap-2">
+            <input value={browsQuery} onChange={(e) => setBrowsQuery(e.target.value)} placeholder="gta 6"
+              onKeyDown={(e) => { if (e.key === 'Enter' && browsQuery.trim() && !browsBusy) void browsHuntNow(); }}
+              className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-4 py-2.5 text-sm text-white placeholder:text-white/25 focus:border-[#42c8ff]/60 focus:outline-none" />
+            <button onClick={() => void browsHuntNow()} disabled={browsBusy || !browsQuery.trim()}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#42c8ff] to-[#b967ff] px-5 py-2.5 text-sm font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(66,200,255,0.3)] disabled:opacity-40">
+              {browsBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />} Brows
+            </button>
+          </div>
+          <p className="mt-2 text-[10px] text-white/30">القيمة الافتراضية كتتغير من الإعدادات ← خيارات المتصفح (Brows).</p>
+        </NeonCard>
+
+        {/* results */}
+        {browsRes && (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {(browsRes.kick_vods?.length ?? 0) > 0 && (
+              <NeonCard className="p-5">
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white/60">🎬 VODs GTA VI من Kick — كليكي استيراد باش يتحلل ويولد Shorts</h3>
+                <div className="space-y-2">
+                  {browsRes.kick_vods!.map((v) => (
+                    <div key={v.url} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/30 px-3 py-2.5">
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-white">{v.title || v.url}</div>
+                        <div className="text-[10px] text-[#42c8ff]">kick/{v.channel}</div>
+                      </div>
+                      <button onClick={() => void browsImport(v.url)} disabled={browsImporting !== null}
+                        className="flex shrink-0 items-center gap-1 rounded-md bg-[#42c8ff]/20 px-2.5 py-1.5 text-[10px] font-bold text-[#42c8ff] hover:bg-[#42c8ff]/30 disabled:opacity-40">
+                        {browsImporting === v.url ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />} استيراد
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </NeonCard>
+            )}
+            {(browsRes.youtube?.length ?? 0) > 0 && (
+              <NeonCard className="p-5">
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white/60">▶️ نتائج YouTube (متصفح حقيقي)</h3>
+                <div className="space-y-2">
+                  {browsRes.youtube!.map((v) => (
+                    <div key={v.url} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/30 px-3 py-2.5">
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-white">{v.title}</div>
+                        <div className="truncate text-[10px] text-white/35">{v.url}</div>
+                      </div>
+                      <button onClick={() => void browsImport(v.url)} disabled={browsImporting !== null}
+                        className="flex shrink-0 items-center gap-1 rounded-md bg-[#ff2d78]/20 px-2.5 py-1.5 text-[10px] font-bold text-[#ff5fa2] hover:bg-[#ff2d78]/30 disabled:opacity-40">
+                        {browsImporting === v.url ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />} استيراد
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </NeonCard>
+            )}
+            {gtaChannels.length > 0 && (
+              <NeonCard className="p-5 lg:col-span-2">
+                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-white/60">👥 قنوات GTA VI حية — زيدوها فالإعدادات (wildKickChannels / hunterKickChannels) باش الكرون يصيب منهم</h3>
+                <div className="flex flex-wrap gap-2">
+                  {gtaChannels.map((c) => (
+                    <span key={c.channel} className="rounded-md border border-[#42c8ff]/30 bg-[#42c8ff]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#42c8ff]" title={c.cardText}>
+                      kick/{c.channel}
+                    </span>
+                  ))}
+                </div>
+              </NeonCard>
+            )}
+            {(browsRes.kick_vods?.length ?? 0) === 0 && (browsRes.youtube?.length ?? 0) === 0 && gtaChannels.length === 0 && (
+              <NeonCard className="p-8 text-center lg:col-span-2">
+                <p className="text-sm text-white/45">آخر بحث ما جابش نتائج — جرب كلمة أخرى (مثلاً <span className="font-mono text-white/60">gta 6 gameplay</span>).</p>
+              </NeonCard>
+            )}
+          </div>
+        )}
+        {!browsRes && !browsBusy && (
+          <NeonCard className="p-8 text-center">
+            <Globe className="mx-auto mb-3 h-8 w-8 text-white/20" />
+            <p className="text-sm text-white/45">مازال ماكاينش بحث — دخّل كلمة البحث فوق وكليكي <b className="text-[#42c8ff]">Brows</b>.</p>
+          </NeonCard>
+        )}
+      </div>
+    );
+  }
+
   function SettingsSection() {
     if (!settings) return <NeonCard className="p-8"><Loader2 className="h-6 w-6 animate-spin text-white/40" /></NeonCard>;
     const num = (label: string, key: keyof SettingsT, min: number, max: number, hint: string) => (
@@ -2849,6 +3429,30 @@ FILEBASE_BUCKET=gta6-vibes
                 className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase ${settings.subtitlesEnabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-white/40'}`}>
                 {settings.subtitlesEnabled ? 'خدام' : 'واقف'}
               </button>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <div className="text-sm font-semibold text-white">ترجمة متزامنة كلمة بكلمة 🎬</div>
+                <div className="text-xs text-white/40">faster-whisper كيحلل الصوت ويحرق كابشن عربي/إنجليزي متزامن — قاعدة كلمات من clips-studio</div>
+              </div>
+              <button
+                onClick={() => void saveSettings({ captionsEnabled: !(settings.captionsEnabled ?? true) })}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase ${(settings.captionsEnabled ?? true) ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/10 text-white/40'}`}>
+                {(settings.captionsEnabled ?? true) ? 'خدام' : 'واقف'}
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <div className="text-sm font-semibold text-white">الإطار الطولي</div>
+                <div className="text-xs text-white/40">crop = تقص مركزي (كلوز أب) · blur = الإطار كامل فوق خلفية مبلورة (fit_blur من clips-studio)</div>
+              </div>
+              <select
+                defaultValue={settings.verticalFraming ?? 'blur'}
+                onChange={(e) => void saveSettings({ verticalFraming: e.target.value as 'crop' | 'blur' })}
+                className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:outline-none">
+                <option value="blur">كل الإطار + خلفية مبلورة · مقترح</option>
+                <option value="crop">تقص مركزي زوم</option>
+              </select>
             </div>
           </NeonCard>
           <NeonCard className="p-6">
@@ -2940,6 +3544,31 @@ FILEBASE_BUCKET=gta6-vibes
             <p className="mt-4 text-xs leading-relaxed text-white/35">
               API keys كتخزن فالسيرفر فقط (SDK / environment variables) و عمرو كتبان للواجهة. المزود مودولار — بدل معرفات موديلات GLM هنا بلا ما تلمس كود المعالجة. فالوكيل المحلي ديالك، حط <span className="font-mono text-white/50">ZAI_API_KEY</span> فـ <span className="font-mono text-white/50">.env</span>.
             </p>
+          </NeonCard>
+          <NeonCard className="p-6 lg:col-span-2">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/80">
+              <Globe className="h-4 w-4 text-[#42c8ff]" /> خيارات المتصفح (Brows)
+            </h3>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <div className="text-sm font-semibold text-white">كارت Brows فلوحة القيادة</div>
+                <div className="text-xs text-white/40">إظهار ولا إخفاء الكارت فالصفحة الرئيسية</div>
+              </div>
+              <button
+                onClick={() => void saveSettings({ browsDashboard: !(settings.browsDashboard ?? true) })}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase ${(settings.browsDashboard ?? true) ? 'bg-[#42c8ff]/20 text-[#42c8ff]' : 'bg-white/10 text-white/40'}`}>
+                {(settings.browsDashboard ?? true) ? 'ظاهر' : 'مخفي'}
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <div className="text-sm font-semibold text-white">كلمة البحث الافتراضية</div>
+                <div className="text-xs text-white/40">كتعمر أوتوماتيك فمدير المتصفح</div>
+              </div>
+              <input type="text" defaultValue={settings.browsQuery ?? 'gta 6'}
+                onBlur={(e) => void saveSettings({ browsQuery: e.target.value })}
+                className="w-40 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#42c8ff] focus:outline-none" />
+            </div>
           </NeonCard>
           <NeonCard className="p-6 lg:col-span-2">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/80">
@@ -3156,6 +3785,8 @@ FILEBASE_BUCKET=gta6-vibes
             {section === 'hunter' && <HunterSection />}
             {section === 'schedule' && <ScheduleSection />}
             {section === 'storage' && <StorageSection />}
+            {section === 'telegram' && <TelegramSection />}
+            {section === 'brows' && <BrowsSection />}
             {section === 'settings' && <SettingsSection />}
           </motion.div>
         </AnimatePresence>

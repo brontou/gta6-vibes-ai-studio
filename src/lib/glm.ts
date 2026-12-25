@@ -47,6 +47,58 @@ export function parseJsonBlock<T>(raw: string): T | null {
   }
 }
 
+export interface GameDetection {
+  isGta: boolean;
+  game: string;
+}
+
+/**
+ * Hard visual gate: identify the game in a frame. Used to enforce the
+ * GTA-VI-ONLY channel rule — Counter-Strike / Fortnite / Rust / any other
+ * game must be rejected even if the stream title says "GTA".
+ * Fail-CLOSED: on any error we return isGta=false so nothing wrong is
+ * ever published; clips can be re-verified later.
+ */
+export async function detectGameInFrame(
+  framePath: string,
+  settings: StudioSettings
+): Promise<GameDetection> {
+  if (!fs.existsSync(framePath)) return { isGta: false, game: "no-frame" };
+  try {
+    const zai = await getClient();
+    const b64 = fs.readFileSync(framePath).toString("base64");
+    const res = await zai.chat.completions.createVision({
+      model: settings.glmVisionModel,
+      messages: [
+        {
+          role: "system",
+          content:
+            'You are a strict game classifier. Answer ONLY with valid JSON, no markdown: {"game":"<game name or unknown>","is_gta":true|false}',
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: 'Which game is shown in this screenshot? Set is_gta=true ONLY if it is gameplay from the Grand Theft Auto series (GTA VI, GTA V, GTA Online, GTA RP). Games like Counter-Strike/CS2, Valorant, Fortnite, Call of Duty, Rust, PUBG, FIFA => is_gta=false. Menus/facecam-only/desktop screens => game:"unknown", is_gta=false.',
+            },
+            { type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64}` } },
+          ],
+        },
+      ],
+    });
+    const raw: string = res?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonBlock<{ game?: string; is_gta?: boolean }>(raw);
+    if (parsed && typeof parsed.is_gta === "boolean") {
+      return { isGta: parsed.is_gta, game: String(parsed.game ?? "unknown").slice(0, 40) };
+    }
+    return { isGta: false, game: "unparsable-answer" };
+  } catch (err) {
+    console.warn("[glm] game detection unavailable:", (err as Error).message);
+    return { isGta: false, game: "detection-error" };
+  }
+}
+
 const EVAL_SYSTEM_PROMPT = `You are a highlight-detection engine for GTA 6 gameplay clips destined for YouTube Shorts.
 You are shown a SMALL SAMPLE of frames extracted from candidate moments (never the full video).
 Rate the entertainment value of each candidate from 0 to 100, considering action intensity, visual chaos,
@@ -100,11 +152,11 @@ export async function evaluateFrames(
 }
 
 const METADATA_SYSTEM_PROMPT = `أنت تكتب العناوين والأوصاف لفيديوهات YouTube Shorts من قيصات GTA 6.
-اكتب كل شيء بالعربية الدارجة الجذابة (hype) — العنوان والأوصاف بالعربية حصراً.
+اكتب بالعربية الفصحى الجذابة (hype) — لا تستعمل اللهجات أو الدارجة أبداً. العنوان: بالعربية الفصحى ثم " | " ثم جملة إنجليزية قصيرة. الوصف بالعربية الفصحى.
 أجب ONLY بصيغة JSON صحيحة، بلا markdown:
-{"title":"بالعربية، حد أقصى 100 حرف، جذاب ومضحك","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTA6","..."]}
+{"title":"فصحى + | + جملة إنجليزية، حد أقصى 100 حرف، جذاب","description":"بالعربية الفصحى، حد أقصى 500 حرف","hashtags":["#GTA6","..."]}
 الهاشتاغات: 5-8، يجب دائما إضافة #GTA6 و #GTAVI، ومواضيعية مثل #Shorts #GamingClips #فيل #سباق.
-من أهم القواعد: الهوك فأول 3 ثواني/كلمات، رقم أو اسم حقيقي بدل صفات غامضة، فجوة فضول (سؤال أو تويست) كتخلي المشاهد ماتكملش السكرول.`;
+من أهم القواعد: الهوك في أول 3 ثواني/كلمات، رقم أو اسم حقيقي بدل صفات غامضة، فجوة فضول (سؤال أو تويست) تجعل المشاهد لا يتوقف عن المشاهدة.`;
 
 export async function generateMetadata(
   clipContext: string,
@@ -145,6 +197,37 @@ export const FALLBACK_METADATA: ClipMetadata = {
   description: "أفضل لحظة مكتشفة أوتوماتيكياً من قيصات GTA 6 — كليپ من GTA 6 Vibes AI Studio.",
   hashtags: ["#GTA6", "#GTAVI", "#Shorts", "#GamingClips", "#Gameplay"],
 };
+
+/**
+ * Generic AI assistant chat — used by the Telegram control bot so the
+ * owner can send AI commands from Telegram without opening the studio.
+ * Degrades to null when AI is unavailable (caller replies with the error).
+ */
+export async function glmChat(
+  prompt: string,
+  settings: StudioSettings
+): Promise<string | null> {
+  if (!settings.aiEnabled) return null;
+  try {
+    const zai = await getClient();
+    const res = await zai.chat.completions.create({
+      model: settings.glmTextModel,
+      messages: [
+        {
+          role: "system",
+          content:
+            "أنت مساعد AI داخل قناة GTA 6 Vibes AI Studio (قناة يوتيوب للشورتس). تجيب بالعربية الفصحى بإيجاز (أقل من 1200 حرف) إلا إذا طلب المستخدم لغة أخرى. تقدر تساعد في: أفكار عناوين، وصف، هاشتاغات، استراتيجية نشر، تحليل أداء، وأسئلة عامة عن القناة.",
+        },
+        { role: "user", content: prompt.slice(0, 4000) },
+      ],
+      temperature: 0.8,
+    });
+    return (res?.choices?.[0]?.message?.content ?? "").trim() || null;
+  } catch (err) {
+    console.warn("[glm] chat unavailable:", (err as Error).message);
+    return null;
+  }
+}
 
 /* ── 💗 GTA VI ROMANCE module — romantic-moment detection ─────────────── */
 
@@ -200,11 +283,11 @@ export async function evaluateRomanceFrames(
   }
 }
 
-const ROMANCE_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة "GTA VI Romance" — قناة متخصصة فـ اللقطات الرومانسية والقصص الحب فـ GTA 6.
-اكتب كل شيء بالعربية الدارجة الرومانسية الجذابة — العنوان والوصف بالعربية حصراً.
+const ROMANCE_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة "GTA VI Romance" — قناة متخصصة في اللقطات الرومانسية وقصص الحب في GTA 6.
+اكتب كل شيء بالعربية الفصحى الرومانسية الجذابة (بلا دارجة) — العنوان بالفصحى ثم " | " ثم جملة إنجليزية قصيرة، والوصف بالفصحى.
 أسلوبك: حنين، إحساس، قصص حب، لحظات لا تنسى — مع لمسة خيالية (هي علاقة لوكاس وجيسي مثلاً حسب المشهد).
 أجب ONLY بصيغة JSON صحيحة، بلا markdown:
-{"title":"بالعربية، حد أقصى 100 حرف، رومانسي ومؤثر","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTARomance","..."]}
+{"title":"فصحى + | + جملة إنجليزية، حد أقصى 100 حرف، رومانسي","description":"بالعربية الفصحى، حد أقصى 500 حرف","hashtags":["#GTARomance","..."]}
 الهاشتاغات: 5-8، يجب دائما إضافة #GTARomance و #GTAVI، ومواضيعية مثل #Shorts #LoveStory #رومانسية #حب.`;
 
 export async function generateRomanceMetadata(
@@ -295,11 +378,11 @@ export async function evaluateTipsFrames(
 }
 
 const TIPS_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة "GTA VI TIPS" — قناة تعليمية-ترفيهية عن GTA 6.
-المحتوى: الفروقات بين GTA 6 و GTA 5، الكليتشات والباغات، شروحات المهام (كيفاش ديرهم)، الأسرار والأماكن.
-اكتب بالعربية الدارجة الجذابة — العنوان والوصف بالعربية حصراً.
-أسلوبك: عملي، سريع، مباشر — كأنك كتشرح لصاحبك. استعمل أرقام وحقيقي لا مبالغات فارغة.
+المحتوى: الفروقات بين GTA 6 و GTA 5، الكليتشات والباغات، شروحات المهام (كيفية أدائها)، الأسرار والأماكن.
+قاعدة إلزامية: اكتب بالعربية الفصحى الواضحة فقط — ممنوع نهائياً الدارجة واللهجات المغربية (لا "كيفاش" ولا "شنو" ولا "فين" ولا "غادي" ولا "ديال" — استبدلها بـ"كيف"، "ماذا/ما هو"، "أين"، "سوف"، "خاص بـ"). العنوان بالفصحى ثم " | " ثم جملة إنجليزية قصيرة، والوصف بالفصحى.
+أسلوبك: عملي، سريع، مباشر — كأنك تشرح لصديقك. استعمل أرقاماً وحقائق لا مبالغات فارغة.
 أجب ONLY بصيغة JSON صحيحة، بلا markdown:
-{"title":"بالعربية، حد أقصى 60 حرف، فيه رقم أو فائدة واضحة","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#GTATips","..."]}
+{"title":"فصحى + | + جملة إنجليزية، حد أقصى 60 حرف، فيه رقم أو فائدة","description":"بالعربية الفصحى، حد أقصى 500 حرف","hashtags":["#GTATips","..."]}
 الهاشتاغات: 5-8، يجب دائما إضافة #GTATips و #GTAVI، ومواضيعية مثل #Shorts #GTAVS #كليتش #مهام.`;
 
 export async function generateTipsMetadata(
@@ -336,7 +419,7 @@ export async function generateTipsMetadata(
 }
 
 export const FALLBACK_TIPS_METADATA: ClipMetadata = {
-  title: "شوف الفرق بين GTA 6 و GTA 5 🔥",
+  title: "كيف تسجل رقماً قياسياً في GTA 6؟ | Record Setting Tips",
   description: "لحظة تعليمية من GTA 6 — فروقات، كليتشات وشروحات المهام — من قناة GTA VI TIPS.",
   hashtags: ["#GTATips", "#GTAVI", "#Shorts", "#GTAVSGTAV", "#كليتش"],
 };
@@ -388,14 +471,15 @@ export async function evaluateWildFrames(
   }
 }
 
-const WILD_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة ترفيهية عامة (Shorts viral) — اللحظات المجنونة/المضحكة/المفيدة من البثوث والقيمنق (أحياناً GTA، أحياناً أي محتوى آخر).
-المحتوى الممكن: لحظات WTF، فشل مضحك (fails)، مهارات خيالية، ردود فعل طريحة، حظ سعيد لا يُصدق، معلومات مفيدة، لحظات ملحمية.
-اقرأ وصف الكليب اللي فالرسالة: إلا كان GTA استعمل هاشتاغات GTA (#GTA6 #GTAVI)، وإلا استعمل هاشتاغات عامة (#viral #Shorts #قيمنق).
-اكتب بالعربية الدارجة الجذابة — العنوان والوصف بالعربية حصراً.
-أسلوبك: هوك قوي فأول 5 كلمات يخلق فضول أو صدمة، بلا كذب وبلا مبالغة فارغة. العنوان فيه كلمة قوية: مجنونة/مستحيل/صدمة/طريحة/ولايزد.
+const WILD_METADATA_SYSTEM_PROMPT = `أنت كاتب العناوين والأوصاف لقناة متخصصة في GTA VI فقط (Shorts viral) — القناة لا تنشر أي شيء خارج GTA 6/GTA VI نهائياً.
+المحتوى: اللحظات المضحكة والمجنونة من GTA 6 وGTA Online وGTA RP — فشل مضحك (fails)، مهارات خيالية، مطاردات شرطة، لحظات WTF، حظ لا يُصدق، لحظات ملحمية.
+كل عنوان ووصف يجب أن يذكر GTA أو السياق (RP، Online، Vice City، Leonida...) حتى يكون واضحاً أن المحتوى من GTA VI.
+الهاشتاغات دائماً GTA أولاً: #GTA6 #GTAVI #GTA6Gameplay #GTA ... ثم تابع كليب (#FunnyMoments #GTA6Fails #GTA6Clips).
+اكتب بالعربية الفصحى الجذابة (بلا دارجة إطلاقاً) — العنوان بالفصحى ثم " | " ثم جملة إنجليزية قصيرة، والوصف بالفصحى.
+أسلوبك: هوك قوي في أول 5 كلمات يخلق فضولاً أو صدمة، بلا كذب وبلا مبالغة فارغة. العنوان فيه كلمة قوية: مذهلة/مستحيل/صدمة/طريفة.
 أجب ONLY بصيغة JSON صحيحة، بلا markdown:
-{"title":"بالعربية، حد أقصى 60 حرف، هوك فضولي أو صادم","description":"بالعربية، حد أقصى 500 حرف","hashtags":["#Shorts","..."]}
-الهاشتاغات: 5-8، مناسبة للموضوع الفعلي ديال الكليب، مثل: #Shorts #مجنونة #فشل #قيمنق #viral #معلومات.`;
+{"title":"فصحى + | + جملة إنجليزية، حد أقصى 60 حرف، هوك فضولي","description":"بالعربية الفصحى، حد أقصى 500 حرف","hashtags":["#Shorts","#GTA6","..."]}
+الهاشتاغات: 5-8، كلها مرتبطة بـGTA ومحتوى الكليب، مثل: #Shorts #GTA6 #GTAVI #GTA6Fails #GTA6Clips #GTAOnline #مذهل #فشل.`;
 
 export async function generateWildMetadata(
   clipContext: string,
@@ -431,7 +515,7 @@ export async function generateWildMetadata(
 }
 
 export const FALLBACK_WILD_METADATA: ClipMetadata = {
-  title: "لحظة ما كنتسناهاش أبداً 💥 شوف حتى للآخر",
-  description: "لحظة مجنونة من البثوث — فشل مضحك، مهارات خيالية، وحظ لا يُصدق — Shorts كل نهار.",
-  hashtags: ["#Shorts", "#مجنونة", "#فشل", "#قيمنق", "#viral"],
+  title: "لحظة مجنونة من GTA 6 لا تُنسى 💥 | Insane GTA 6 Moment",
+  description: "لحظة مذهلة من GTA 6 — فشل مضحك، مهارات خيالية، وحظ لا يُصدق — شورتس كل يوم.",
+  hashtags: ["#Shorts", "#GTA6", "#GTAVI", "#GTA6Clips", "#GTA6Fails", "#GamingShorts"],
 };

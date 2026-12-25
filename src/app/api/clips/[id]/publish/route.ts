@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { publishShort, ytConnected } from "@/lib/youtubePublish";
 import { buildAudiencePackage, enrichForPublish, isAudienceKey, KOFI_LINE } from "@/lib/boost";
+import { ensureClipFileForPublish, afterPublishCleanup } from "@/lib/tcse/engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,8 +75,13 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
       console.log("[title-lint]", meta.title, "->", lint.issues.join("; "));
     }
 
+    // 🔒 HARD RULE: GTA VI ONLY (fail-closed) — same gate as WILD publishes
+    const clipFilePath = (await ensureClipFileForPublish("main", clip.id)).path;
+    const { assertGtaBeforePublish } = await import("@/lib/wild");
+    await assertGtaBeforePublish(clipFilePath, settings);
+
     const { youtubeId } = await publishShort(settings, {
-      filePath: clip.path,
+      filePath: clipFilePath,
       title: clampTitle(meta.title || "GTA 6 VIBES Short"),
       description: meta.description || `${meta.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
       tags: tags.map((t) => t.replace(/^#/, "")),
@@ -86,6 +92,7 @@ export async function POST(_request: Request, ctx: { params: Promise<{ id: strin
       where: { id: clip.id },
       data: { youtubeId, publishedAt: new Date() },
     });
+    await afterPublishCleanup("main", clip.id);
     return NextResponse.json({ clip: updated, url: `https://www.youtube.com/shorts/${youtubeId}` });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });

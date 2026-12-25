@@ -45,7 +45,7 @@ export const BOOST_PACKS: Record<string, BoostPack> = {
   },
 };
 
-const CTA_LINE = "كليپ جديد كل يوم — سُبسكريب وإلا بغيتي زيد فالمشاهدات 👀🔥";
+const CTA_LINE = "فيديو جديد كل يوم — اشترك الآن حتى لا يفوتك شيء 👀🔥";
 
 /** Support link added to every published description (YouTube Shorts + Reels). */
 export const KOFI_LINE = "☕ دعم القناة: https://ko-fi.com/brontou";
@@ -59,15 +59,15 @@ export const YOUTUBE_HASHTAG_CAP = 60;
 /** Bilingual (AR + EN) hook titles — templates used when AI is off/unavailable. */
 const BILINGUAL_TEMPLATES = [
   (m: { score: number; dur: number; start: number }) =>
-    `شوف شنو وقع ف الدقيقة ${Math.floor(m.start / 60) + 1} 😱 | You Won't Believe This GTA 6 Moment`,
+    `شاهد ما حدث في الدقيقة ${Math.floor(m.start / 60) + 1} 😱 | You Won't Believe This GTA 6 Moment`,
   (m: { score: number }) =>
-    `لحظة ${m.score >= 85 ? "أسطورية" : "خطيرة"} ماتنساش 🎮 | Insane GTA 6 Highlight`,
+    `لحظة ${m.score >= 85 ? "أسطورية" : "خطيرة"} لا تُنسى 🎮 | Insane GTA 6 Highlight`,
   () =>
-    `هاد اللقطة غادي تخليك تعاود الفيديو 🔥 | This GTA 6 Clip Is Pure Chaos`,
+    `هذه اللقطة ستجعلك تعيد الفيديو 🔥 | This GTA 6 Clip Is Pure Chaos`,
   (m: { dur: number }) =>
-    `${m.dur <= 15 ? "15 ثانية" : "دقيقة وحدة"} ديال الجنون فـ GTA 6 😂 | Craziest GTA 6 Gameplay`,
+    `${m.dur <= 15 ? "15 ثانية" : "دقيقة كاملة"} من الجنون في GTA 6 😂 | Craziest GTA 6 Gameplay`,
   () =>
-    `قريت الحكم… وشفلكم هاد اللقطة 😅 | The Riskiest Play of the Day`,
+    `احكم بنفسك… شاهد هذه اللقطة 😅 | The Riskiest Play of the Day`,
 ];
 
 /**
@@ -201,7 +201,7 @@ export async function buildBoostForClip(
       `Short clip from GTA 6 gameplay "${video?.filename ?? "video"}", ${Math.round(clip.endSec - clip.startSec)}s, ` +
         `starts at ${Math.round(clip.startSec)}s, detection score ${Math.round(clip.score ?? 60)}/100. ` +
         (cand?.glmReason ? `Vision model noted: ${cand.glmReason}.` : "") +
-        ` Write ONE bilingual hook title: Arabic (darija-friendly, curiosity-driven, 1-2 emoji) then " | " then a short English hook. Max 95 chars total.`,
+        ` Write ONE bilingual hook title: Modern Standard Arabic (فصحى — never dialect/darija, curiosity-driven, 1-2 emoji) then " | " then a short English hook. Max 95 chars total.`,
       settings
     );
     aiTitle = meta?.title ?? null;
@@ -334,40 +334,40 @@ export const AUDIENCE_PACKS: Record<AudienceKey, AudiencePack> = {
   arabic: {
     key: "arabic",
     emoji: "🇲🇦",
-    name: "الجمهور العربي والدارجة",
-    nameEn: "Arabic / Darija",
-    badge: "عربي · Darija",
-    language: "العربية / الدارجة",
+    name: "الجمهور العربي",
+    nameEn: "Arabic (MSA) / English",
+    badge: "فصحى · English",
+    language: "العربية الفصحى / English",
     description:
-      "عناوين بالدارجة المغربية، هاشتاغات عربية ومغربية (#قيمرز #المغرب #دارجة) وتوقيت المغرب والوطن العربي — للجمهور ديال الدار.",
+      "عناوين بالعربية الفصحى + جملة إنجليزية قصيرة، هاشتاغات عربية (#قيمرز #ألعاب) وتوقيت الوطن العربي — للجمهور العربي الواسع.",
     uiAccent: "from-emerald-500/40 via-amber-500/15 to-transparent",
     chipColor: "text-emerald-300 bg-emerald-500/10 border-emerald-400/30",
     buttonGradient: "from-emerald-500 to-amber-500",
     borderActive: "border-emerald-400/60 bg-emerald-500/25 text-emerald-200",
     titles: [
-      "شوف شنو وقع هنا 😱 #GTA6",
-      "هاد اللحظة ماتوقعتش 💀 #GTA6",
-      "گال راك لعب بحال هادشي 😂 #Shorts",
-      "شوف كيفاش هربو من البوليس 🚔🔥",
-      "هادي أحسن كليبة ديال اليوم 🔥 #GTA6",
-      "مازال ما شفتي بحال هاد اللقطة 😱",
-      "لحظة أسطورية فـ GTA 6 🎮🔥 #Shorts",
-      "الجيمر لي ضيّع كلشي ف ثانية 💀",
+      "شاهد ما حدث هنا 😱 #GTA6",
+      "هذه اللحظة لم تكن متوقعة 💀 #GTA6",
+      "من ظن أنه سيصل إلى هذا المستوى؟ 😂 #Shorts",
+      "شاهد كيف هربوا من الشرطة 🚔🔥",
+      "هذه أفضل لقطة اليوم 🔥 #GTA6",
+      "لم تشاهد مثل هذه اللقطة من قبل 😱",
+      "لحظة أسطورية في GTA 6 🎮🔥 #Shorts",
+      "اللاعب الذي خسر كل شيء في ثانية 💀",
     ],
     hashtags: [
       "#Shorts", "#GTA6", "#GTAVI", "#GTA6Gameplay", "#RockstarGames", "#GTA",
       "#GamingShorts", "#GamerMaroc", "#GamingMaroc", "#Morocco",
       "#المغرب", "#المغرب_العربي", "#جي_تي_اي_6", "#جي_تي_اي", "#ألعاب", "#العاب",
       "#قيمرز", "#قيمرز_المغرب", "#جيمنغ", "#شورتس", "#شورتس_يوتيوب", "#ترند",
-      "#ترند_المغرب", "#اكسبلور", "#فيرال", "#الدارجة", "#دارجة", "#دارجة_مغربية",
-      "#مقاطع_العاب", "#العاب_فيديو", "#كوميديا_مغربية", "#ضحك",
-      "#ArabGamers", "#ArabGaming", "#MENAGaming", "#MoroccanGamer", "#MarocGaming",
-      "#DarijaGaming", "#GTA6Arab", "#CasablancaGamer", "#GTA6Clips", "#GTA6Moments",
+      "#ترند", "#اكسبلور", "#فيرال", "#العربية", "#لغة_العربية", "#ترند_العرب",
+      "#مقاطع_العاب", "#العاب_فيديو", "#كوميديا", "#ضحك",
+      "#ArabGamers", "#ArabGaming", "#MENAGaming", "#ArabicGamer", "#ArabicGaming",
+      "#GTA6Arab", "#GTA6Clips", "#GTA6Moments",
       "#Viral", "#Trending", "#GTACommunity", "#GTAFans", "#GTA6Vibes", "#GamingClips",
     ],
     keywords: [
-      "gta 6", "جي تي اي 6", "العاب", "قيمرز", "قيمرز مغرب", "دارجة مغربية",
-      "مقاطع العاب", "gta 6 gameplay", "شورتس", "gaming shorts", "gta clips",
+      "gta 6", "جي تي اي 6", "ألعاب", "قيمرز", "قيمينغ عربي", "ألعاب فيديو",
+      "مقاطع ألعاب", "gta 6 gameplay", "شورتس", "gaming shorts", "gta clips",
     ],
     cta: CTA_LINE,
     slots: [

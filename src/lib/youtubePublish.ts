@@ -121,6 +121,27 @@ export async function publishShortCreds(c: YtCreds, up: ShortUpload): Promise<{ 
   return uploadWithToken(token, up);
 }
 
+/** Update metadata (title) of an already-published video (main channel creds).
+ *  snippet.categoryId is REQUIRED — omitting it resets the category. */
+export async function updateVideoTitle(s: StudioSettings, videoId: string, title: string): Promise<void> {
+  const token = await ytAccessToken(s);
+  const res = await fetch(
+    "https://www.googleapis.com/youtube/v3/videos?part=snippet",
+    {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: videoId,
+        snippet: { title: title.slice(0, 100), categoryId: "20" }, // 20 = Gaming
+      }),
+    }
+  );
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+    throw new Error(`YouTube title update failed (${res.status}): ${err.error?.message ?? res.statusText}`);
+  }
+}
+
 /** Shared resumable upload used by both channels (main + Romance). */
 async function uploadWithToken(token: string, up: ShortUpload): Promise<{ youtubeId: string }> {
   const size = fs.statSync(up.filePath).size;

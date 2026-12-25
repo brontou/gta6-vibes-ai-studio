@@ -76,6 +76,21 @@ export interface StudioSettings {
   wildTopic: string; // "any" = universal viral content (default) | "gta" = GTA only
   wildKickChannels: string; // comma-separated Kick channels streaming GTA 6
   wildTwitchChannels: string; // comma-separated Twitch channels streaming GTA 6
+  // ── 🌐 Brows — real-browser content hunt (browser-use) ──
+  browsQuery: string;               // default search query for the browser hunt
+  browsDashboard: boolean;          // show the Brows card on the dashboard
+  // ── 🎬 Clips Kitty upgrades — captions + vertical framing ──
+  captionsEnabled: boolean;         // word-synced captions via faster-whisper (CPU)
+  verticalFraming: "crop" | "blur"; // crop = zoom-crop center · blur = fit_blur whole frame
+  // ── 📦 Telegram Cloud Storage (TCSE) — optional, ON-DEMAND only ──
+  tgStorageEnabled: boolean;        // false by default: app behaves exactly as before
+  tgStorageBotToken: string;        // storage bot (chunk uploads/downloads), seeded from TELEGRAM_BOT_TOKEN
+  tgControlBotToken: string;        // control bot (menus + AI commands), seeded from TELEGRAM_CONTROL_BOT_TOKEN
+  tgChatId: string;                 // private chat/channel that stores the chunks (auto-paired)
+  tgAdminChatId: string;            // admin chat allowed to send bot commands (auto-paired via /start)
+  tgChunkSizeMb: number;            // default 19 — must stay ≤19 for standard Bot API downloads
+  tgDeleteLocalAfterUpload: boolean;// free disk once every chunk is verified
+  tgRetentionDays: number;          // remote chunk expiry (0 = keep forever)
 }
 
 const DEFAULTS: StudioSettings = {
@@ -172,6 +187,18 @@ const DEFAULTS: StudioSettings = {
   wildTopic: "any",
   wildKickChannels: "HoneyMad,adinross,xqc",
   wildTwitchChannels: "kaicenat,shroud",
+  browsQuery: "gta 6",
+  browsDashboard: true,
+  captionsEnabled: true,
+  verticalFraming: "blur",
+  tgStorageEnabled: process.env.TELEGRAM_STORAGE_ENABLED === "true",
+  tgStorageBotToken: process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "",
+  tgControlBotToken: process.env.TELEGRAM_CONTROL_BOT_TOKEN?.trim() ?? "",
+  tgChatId: process.env.TELEGRAM_CHAT_ID?.trim() ?? "",
+  tgAdminChatId: "",
+  tgChunkSizeMb: Math.min(Number(process.env.TELEGRAM_CHUNK_SIZE_MB) || 19, 19),
+  tgDeleteLocalAfterUpload: true,
+  tgRetentionDays: 0,
 };
 
 export async function getSettings(): Promise<StudioSettings> {

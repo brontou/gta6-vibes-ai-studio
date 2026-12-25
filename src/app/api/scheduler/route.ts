@@ -7,6 +7,7 @@ import { autoScheduleAll, autoScheduleExtra } from "@/lib/autoschedule";
 import { romanceTick, romanceConnected } from "@/lib/romance";
 import { tipsTick, tipsConnected } from "@/lib/tips";
 import { wildTick, wildConnected } from "@/lib/wild";
+import { ensureClipFileForPublish, afterPublishCleanup } from "@/lib/tcse/engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -179,7 +180,7 @@ export async function POST(request: Request) {
         const descTags = tags.slice(0, 60);
         const { publishShortCreds } = await import("@/lib/youtubePublish");
         const { youtubeId } = await publishShortCreds(romanceCreds(settings), {
-          filePath: clip.path,
+          filePath: (await ensureClipFileForPublish("main", clip.id)).path,
           title: title || "GTA 6 VIBES Short",
           description:
             `${description || title}\n\nFrom: ${clip.video.filename}\n` +
@@ -191,6 +192,7 @@ export async function POST(request: Request) {
           where: { id: clip.id },
           data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
         });
+        await afterPublishCleanup("main", clip.id);
         results.push({ clipId: clip.id, title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
       } catch (err) {
         results.push({ clipId: clip.id, title: clip.title, ok: false, error: (err as Error).message?.slice(0, 200) });
@@ -261,7 +263,7 @@ export async function POST(request: Request) {
         if (!descTags.includes("#Shorts")) descTags.unshift("#Shorts");
         const { publishShort } = await import("@/lib/youtubePublish");
         const { youtubeId } = await publishShort(settings, {
-          filePath: clip.path,
+          filePath: (await ensureClipFileForPublish("main", clip.id)).path,
           title: title || "GTA 6 VIBES Short",
           description:
             `${description || title}\n\nFrom: ${clip.video.filename}\n` +
@@ -273,6 +275,7 @@ export async function POST(request: Request) {
           where: { id: clip.id },
           data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
         });
+        await afterPublishCleanup("main", clip.id);
         results.push({ clipId: clip.id, title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
       } catch (err) {
         results.push({ clipId: clip.id, title: clip.title, ok: false, error: (err as Error).message?.slice(0, 200) });
@@ -287,7 +290,89 @@ export async function POST(request: Request) {
     });
   }
 
-  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto | publish-main | publish-second)" }, { status: 400 });
+  /* ── publish-wild-main: publish pending WILD clips NOW on the MAIN channel ──
+   *  WILD clips were cut from fresh VODs (fun/insane moments, score ≥ minScore).
+   *  Main channel is the general-audience channel, so they fit there.
+   *  Metadata: MSA Arabic + English only (per user instruction).
+   */
+  if (body.action === "publish-wild-main") {
+    const count = Math.max(1, Math.min(Number(body.count) || 4, 10));
+    const settings = await getSettings();
+    if (!ytConnected(settings)) {
+      return NextResponse.json({ error: "القناة الأساسية ماشي مربوطة" }, { status: 400 });
+    }
+    const wildClips = (await db.wildClip.findMany({
+      where: { youtubeId: null },
+      orderBy: { score: "desc" },
+      take: count * 3,
+    })).filter((wc) => wc.path && wc.path.length > 0).slice(0, count);
+    if (wildClips.length === 0) {
+      return NextResponse.json({ error: "ماكاينش كليبات WILD واجدين" }, { status: 404 });
+    }
+    const results: TickResult[] = [];
+    const { KOFI_LINE } = await import("@/lib/boost");
+    const { publishShort } = await import("@/lib/youtubePublish");
+    for (const wc of wildClips) {
+      try {
+        // Duplicate guard: never publish the same wild clip twice.
+        const dup = await db.wildClip.findFirst({ where: { videoId: wc.videoId, youtubeId: { not: null }, startSec: { gte: wc.startSec - 3, lte: wc.startSec + 3 } } });
+        if (dup) { results.push({ clipId: wc.id, title: wc.title, ok: false, error: "منشور قبل (duplicate)" }); continue; }
+        let tags: string[] = [];
+        try { tags = JSON.parse(wc.hashtags || "[]"); } catch { /* ignore */ }
+        const title = wc.title?.trim() || "لحظة مذهلة لا تُنسى 💥 | Watch Till The End";
+        const descTags = tags.filter((t) => t.startsWith("#")).slice(0, 59);
+        if (!descTags.includes("#Shorts")) descTags.unshift("#Shorts");
+        const description =
+          `${wc.description?.trim() || title}\n\nفيديو جديد كل يوم — اشترك الآن حتى لا يفوتك شيء 👀🔥\n` +
+          `${KOFI_LINE}\n\n${descTags.join(" ")}`;
+        const { youtubeId } = await publishShort(settings, {
+          filePath: (await ensureClipFileForPublish("wild", wc.id)).path,
+          title,
+          description,
+          tags: descTags.slice(0, 30).map((t) => t.replace(/^#/, "")),
+          privacy: settings.ytPrivacy,
+        });
+        await db.wildClip.update({ where: { id: wc.id }, data: { youtubeId, publishedAt: new Date(), status: "approved" } });
+        await afterPublishCleanup("wild", wc.id);
+        results.push({ clipId: wc.id, title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
+      } catch (err) {
+        results.push({ clipId: wc.id, title: wc.title, ok: false, error: (err as Error).message?.slice(0, 200) });
+      }
+    }
+    return NextResponse.json({
+      ok: results.some((r) => r.ok),
+      channel: "الأساسية (WILD)",
+      published: results.filter((r) => r.ok).map((r) => ({ title: r.title, url: r.url })),
+      failed: results.filter((r) => !r.ok).map((r) => ({ title: r.title, error: r.error })),
+    });
+  }
+
+  /* ── retitle: update titles of already-published videos (main channel) ──
+   *  { action: "retitle", items: [{ id: "ytVideoId", title: "..." }] }
+   *  Also mirrors the new title into the matching Clip row (youtubeId match).
+   */
+  if (body.action === "retitle") {
+    const settings = await getSettings();
+    if (!ytConnected(settings)) {
+      return NextResponse.json({ error: "القناة الأساسية ماشي مربوطة" }, { status: 400 });
+    }
+    const items = (body as unknown as { items?: { id: string; title: string }[] }).items ?? [];
+    if (items.length === 0) return NextResponse.json({ error: "items ناقص" }, { status: 400 });
+    const { updateVideoTitle } = await import("@/lib/youtubePublish");
+    const results: { id: string; ok: boolean; error?: string }[] = [];
+    for (const it of items) {
+      try {
+        await updateVideoTitle(settings, it.id, it.title);
+        await db.clip.updateMany({ where: { youtubeId: it.id }, data: { title: it.title } });
+        results.push({ id: it.id, ok: true });
+      } catch (err) {
+        results.push({ id: it.id, ok: false, error: (err as Error).message?.slice(0, 150) });
+      }
+    }
+    return NextResponse.json({ ok: results.every((r) => r.ok), results });
+  }
+
+  return NextResponse.json({ error: "action غير معروف (schedule | cancel | tick | auto | publish-main | publish-second | retitle)" }, { status: 400 });
 }
 
 /* ── main channel tick (extracted so "auto" can reuse it) ─────────────── */
@@ -351,7 +436,7 @@ async function mainTick(): Promise<{ processed: number; results: TickResult[]; e
         if (!descTags.includes("#Shorts")) descTags.unshift("#Shorts");
 
         const { youtubeId } = await publishShort(settings, {
-          filePath: clip.path,
+          filePath: (await ensureClipFileForPublish("main", clip.id)).path,
           title: title || "GTA 6 VIBES Short",
           description:
             `${description || title}\n\nFrom: ${clip.video.filename}\n` +
@@ -363,6 +448,7 @@ async function mainTick(): Promise<{ processed: number; results: TickResult[]; e
           where: { id: clip.id },
           data: { youtubeId, publishedAt: new Date(), scheduledAt: null },
         });
+        await afterPublishCleanup("main", clip.id);
         results.push({ clipId: clip.id, title: clip.title, ok: true, url: `https://www.youtube.com/shorts/${youtubeId}` });
       } catch (err) {
         const msg = (err as Error).message || "";

@@ -234,3 +234,66 @@ model HuntRun {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+/* ─── 📦 Telegram Cloud Storage (TCSE) — optional, on-demand module ───
+ * Videos are split into ≤19MB binary chunks, uploaded to a private
+ * Telegram chat via the storage bot, then the local copy can be freed.
+ * Restores reassemble the exact original bytes (SHA-256 verified).
+ */
+model TelegramClip {
+  id               String    @id @default(cuid())
+  clipKind         String    @default("main") // main | wild | romance | tips
+  clipId           String // the clip row id in its own table
+  originalFilename String
+  originalPath     String // last known local path (reference for restores)
+  sizeBytes        Int       @default(0)
+  sha256           String    @default("") // SHA-256 of the ORIGINAL file
+  totalChunks      Int       @default(0)
+  chunkSizeBytes   Int       @default(0)
+  // pending | uploading | stored | failed
+  status           String    @default("pending")
+  uploadedChunks   Int       @default(0)
+  error            String?
+  localDeleted     Boolean   @default(false) // original removed from disk after verified upload
+  restoredPath     String?   // path of the reassembled copy (publishing temp)
+  restoredAt       DateTime?
+  uploadedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  chunks           TelegramChunk[]
+
+  @@unique([clipKind, clipId])
+  @@index([status])
+}
+
+model TelegramChunk {
+  id           String      @id @default(cuid())
+  clipRowId    String
+  clipRow      TelegramClip @relation(fields: [clipRowId], references: [id], onDelete: Cascade)
+  index        Int // 1-based part number (part_001 …)
+  sizeBytes    Int         @default(0)
+  sha256       String      @default("") // integrity hash of THIS chunk
+  fileId       String?     // Telegram file_id once uploaded
+  fileUniqueId String?
+  messageId    Int?        // Telegram message id (needed for remote deletion/retention)
+  // pending | uploading | uploaded | failed
+  status       String      @default("pending")
+  attempts     Int         @default(0)
+  error        String?
+  uploadedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@unique([clipRowId, index])
+  @@index([status])
+}
+
+model TelegramLog {
+  id        String   @id @default(cuid())
+  clipRef   String   @default("") // "main:clipId" style reference
+  level     String   @default("info") // info | ok | warn | err
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

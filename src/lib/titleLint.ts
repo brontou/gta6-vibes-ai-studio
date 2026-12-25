@@ -28,7 +28,7 @@ const VAGUE_AR = new Set([
 
 // قواعد من محرك التعلم (دروس hooks-titles/copywriting/packaging):
 // فجوة فضول (سؤال/تويست) كتوقف السكرول — والهوك ضعيف فالبداية كيقتل الـCTR.
-const CURIOSITY_START = ["علاش", "واش", "شنو", "كيفاش", "شكون", "فين", "إلا", "ila", "شنو وقع"];
+const CURIOSITY_START = ["لماذا", "كيف", "ماذا", "ما هو", "ما هي", "من", "أين", "هل", "علاش", "واش", "شنو"];
 const SUSPENSE_WORDS = ["النهاية", "التويست", "ما توقعش", "ماكانتش", "ما توقعتش", "مفاجئة", "ما بعرفش"];
 
 // Arabic-aware word splitter (letters incl. Arabic ranges, digits, apostrophes)

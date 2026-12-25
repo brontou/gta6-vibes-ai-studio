@@ -143,6 +143,9 @@ export interface CutOptions {
   outputHeight: number;
   quality: "fast" | "balanced" | "high";
   subtitlesPath?: string | null;
+  /** "crop" = zoom-crop center (default) · "blur" = fit_blur full frame over blurred bg
+   *  (recipe from clips-studio cropper.py — keeps the whole HUD/gameplay visible) */
+  framing?: "crop" | "blur";
 }
 
 /**
@@ -153,22 +156,52 @@ export interface CutOptions {
  */
 export async function cutVerticalClip(opts: CutOptions): Promise<void> {
   const duration = Math.max(1, opts.endSec - opts.startSec);
-  const vf: string[] = [
-    `scale=${opts.outputWidth}:${opts.outputHeight}:force_original_aspect_ratio=increase`,
-    `crop=${opts.outputWidth}:${opts.outputHeight}`,
-  ];
-  if (opts.subtitlesPath) {
-    vf.push(`subtitles='${escapeDrawtext(opts.subtitlesPath)}':force_style='Fontsize=18,Alignment=2'`);
+  const W = opts.outputWidth, H = opts.outputHeight;
+  const isAss = (opts.subtitlesPath ?? "").endsWith(".ass");
+  const fontsDir = path.join(process.cwd(), "public", "fonts");
+  const subFilter = opts.subtitlesPath
+    ? `subtitles='${escapeDrawtext(opts.subtitlesPath)}'${isAss ? `:fontsdir='${escapeDrawtext(fontsDir)}'` : ":force_style='Fontsize=18,Alignment=2'"}`
+    : null;
+  const wmFilter = `drawtext=text='${escapeDrawtext(opts.watermarkText)}':fontcolor=white@0.75:fontsize=44:x=w-tw-36:y=h-th-36:box=1:boxcolor=black@0.35:boxborderw=12`;
+
+  let inputArgs: string[];
+  if (opts.framing === "blur") {
+    // fit_blur (clips-studio cropper.py): whole frame fitted over a blurred
+    // zoomed background — zero stretching, full HUD visibility.
+    const bg = `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=12[bg]`;
+    const fg = `[0:v]scale=${W}:-2[fg]`;
+    const over = `[bg][fg]overlay=(W-w)/2:(H-h)/2[base]`;
+    const nodes = [bg, fg, over];
+    let label = "[base]";
+    if (subFilter) {
+      nodes.push(`${label}${subFilter}[s]`);
+      label = "[s]";
+    }
+    nodes.push(`${label}${wmFilter}[vout]`);
+    inputArgs = [
+      "-ss", opts.startSec.toFixed(2),
+      "-t", duration.toFixed(2),
+      "-i", opts.srcPath,
+      "-filter_complex", nodes.join(";"),
+      "-map", "[vout]",
+    ];
+  } else {
+    const vf: string[] = [
+      `scale=${W}:${H}:force_original_aspect_ratio=increase`,
+      `crop=${W}:${H}`,
+    ];
+    if (subFilter) vf.push(subFilter);
+    vf.push(wmFilter);
+    inputArgs = [
+      "-ss", opts.startSec.toFixed(2),
+      "-t", duration.toFixed(2),
+      "-i", opts.srcPath,
+      "-vf", vf.join(","),
+    ];
   }
-  vf.push(
-    `drawtext=text='${escapeDrawtext(opts.watermarkText)}':fontcolor=white@0.75:fontsize=44:x=w-tw-36:y=h-th-36:box=1:boxcolor=black@0.35:boxborderw=12`
-  );
   await run("ffmpeg", [
     "-hide_banner", "-loglevel", "error", "-y",
-    "-ss", opts.startSec.toFixed(2),
-    "-t", duration.toFixed(2),
-    "-i", opts.srcPath,
-    "-vf", vf.join(","),
+    ...inputArgs,
     ...QUALITY_ARGS[opts.quality] ?? QUALITY_ARGS.balanced,
     "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "192k",

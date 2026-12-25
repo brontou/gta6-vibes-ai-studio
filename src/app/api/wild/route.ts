@@ -66,6 +66,19 @@ export async function POST(request: Request) {
       const r = await runWildSearchCycle(settings);
       return NextResponse.json({ ok: r.ok, runId: r.runId });
     }
+    case "run-pipeline": {
+      // Re-run the WILD pipeline manually on an already-imported video.
+      const vid = String(body.videoId || "");
+      const video = await db.video.findUnique({ where: { id: vid } });
+      if (!video) return NextResponse.json({ error: "Video غير موجود" }, { status: 404 });
+      if (wildBusy()) return NextResponse.json({ error: "Wild pipeline خدام دابا" }, { status: 409 });
+      const job = await db.job.create({
+        data: { videoId: vid, kind: "wild", status: "running", stage: "queued", message: "💥 WILD manual re-run" },
+      });
+      const { startWild } = await import("@/lib/wild");
+      startWild(vid, job.id);
+      return NextResponse.json({ ok: true, jobId: job.id, videoId: vid });
+    }
     case "set-queries": {
       if (!Array.isArray(body.queries)) return NextResponse.json({ error: "queries لازم تكون array" }, { status: 400 });
       const clean = body.queries.map((q) => String(q).trim()).filter(Boolean).slice(0, 20);
@@ -84,6 +97,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "قناة WILD ماشي مربوطة — حط client id/secret/refresh token فإعدادات WILD" }, { status: 400 });
       }
       try {
+        // 🔒 visual gate — GTA VI ONLY
+        const { assertGtaBeforePublish } = await import("@/lib/wild");
+        await assertGtaBeforePublish(clip.path, settings);
         const { publishShortCreds } = await import("@/lib/youtubePublish");
         const { clampTitle } = await import("@/lib/titleLint");
         let tags: string[] = [];

@@ -5,8 +5,9 @@ import {
   probeVideo, detectScenes, extractFrame, frameStats,
   cutVerticalClip, extractThumbnail,
 } from "@/lib/ffmpeg";
-import { evaluateWildFrames, generateWildMetadata, FALLBACK_WILD_METADATA } from "@/lib/glm";
+import { evaluateWildFrames, generateWildMetadata, FALLBACK_WILD_METADATA, detectGameInFrame } from "@/lib/glm";
 import { publishShortCreds, credsConnected, credsChannel, type YtCreds } from "@/lib/youtubePublish";
+import { queueTcseUpload, ensureClipFileForPublish, afterPublishCleanup } from "./tcse/engine";
 import { romanceCreds } from "@/lib/romance";
 import { twitchChannelVods } from "@/lib/twitch";
 import { KOFI_LINE } from "@/lib/boost";
@@ -34,6 +35,10 @@ export function wildBusy(): boolean {
 async function updateJob(jobId: string, patch: Partial<{ stage: string; progress: number; message: string; status: string; error: string | null }>) {
   await db.job.update({ where: { id: jobId }, data: { ...patch } }).catch(() => undefined);
 }
+
+/* Topic classifier shared by the hunt + metadata stages.
+ * Channel is GTA VI ONLY (user rule): RP/roleplay/TTRP count as GTA. */
+const GTA_RE = /gta|grand theft auto|vi\b|online|roleplay|\brp\b|ttrp|vice city|leonida/i;
 
 /* ── wild channel creds ────────────────────────────────────────────────
  *  User decision: the romance-named channel is the one I manage freely —
@@ -90,6 +95,49 @@ export async function searchYouTube(query: string, limit = 8): Promise<{ id: str
     .filter((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.durationSec > 120); // skip shorts + junk
 }
 
+/* ── 🔒 HARD RULE: this channel publishes GTA VI ONLY. ─────────────────
+ *  Iron rule from the channel owner: anything that is NOT Grand Theft Auto
+ *  gameplay must never reach YouTube (a CS2 clip once slipped through a
+ *  "GTA 6" stream title — never again). Two gates below:
+ *   1) Kick category filter — only VODs categorized GTA VI.
+ *   2) GLM vision gate on the rendered clip frame before every upload.
+ * ──────────────────────────────────────────────────────────────────── */
+
+export async function assertGtaBeforePublish(clipPath: string, settings: StudioSettings): Promise<void> {
+  const framePath = path.join(CLIPS_DIR, path.basename(clipPath).replace(/\.mp4$/, "_gate.jpg"));
+  try {
+    await extractFrame(clipPath, 15, framePath);
+  } catch {
+    await extractFrame(clipPath, 2, framePath);
+  }
+  const det = await detectGameInFrame(framePath, settings);
+  fs.promises.rm(framePath, { force: true }).catch(() => undefined);
+  if (!det.isGta) {
+    throw new Error(`GATE-ماشي-GTA (${det.game})`);
+  }
+}
+
+/** Kick VOD ids (recent) whose Kick category is Grand Theft Auto VI. null = API unreachable. */
+async function kickGta6VodIds(channel: string): Promise<Set<string> | null> {
+  try {
+    const { stdout } = await execAsync(
+      `curl -s --max-time 25 -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -H "Accept: application/json" "https://kick.com/api/v2/channels/${channel}"`,
+      { timeout: 30_000 }
+    );
+    const d = JSON.parse(stdout) as {
+      recent_vods?: { uuid?: string; category?: { name?: string } }[];
+    };
+    const ids = new Set<string>();
+    for (const v of d.recent_vods ?? []) {
+      const cat = String(v?.category?.name ?? "");
+      if (/grand theft auto vi|gta\s*6|gta\s*vi/i.test(cat) && v.uuid) ids.add(String(v.uuid).toLowerCase());
+    }
+    return ids;
+  } catch {
+    return null;
+  }
+}
+
 /* ── Kick VOD discovery (works on this IP, unlike YouTube downloads) ──── */
 
 async function kickChannelVods(channel: string): Promise<{ id: string; url: string; title: string; durationSec: number }[]> {
@@ -128,8 +176,11 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
       return { runId: run.id, ok: false };
     }
 
+    // Import memory: only count videos that actually downloaded/analyzed.
+    // Failed imports are retryable (e.g. transient Kick/Twitch errors).
     const imported = new Set(
-      (await db.video.findMany({ select: { sourceUrl: true } })).map((v) => v.sourceUrl).filter(Boolean)
+      (await db.video.findMany({ where: { status: { in: ["downloading", "processing", "analyzed", "approved"] } }, select: { sourceUrl: true } }))
+        .map((v) => v.sourceUrl).filter(Boolean)
     );
 
     // Phase A: rotate queries so hunts differ across cycles
@@ -139,7 +190,8 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
       try {
         const results = await searchYouTube(q, 8);
         await log(`البحث: "${q}" — ${results.length} نتائج`);
-        const cand = results.find((v) => !imported.has(v.url) && v.durationSec >= 180 && v.durationSec <= 7200);
+        // 🔒 title gate: YouTube candidates must look like GTA content
+        const cand = results.find((v) => !imported.has(v.url) && v.durationSec >= 180 && v.durationSec <= 7200 && GTA_RE.test(v.title));
         if (!cand) continue;
 
         await db.wildRun.update({
@@ -183,7 +235,14 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
     const streamCands: { url: string; title: string; channel: string; durationSec: number }[] = [];
     for (const ch of kickChans) {
       try {
-        const vods = await kickChannelVods(ch);
+        // 🔒 category gate: keep only VODs Kick categorizes as GTA VI
+        const gta6Ids = await kickGta6VodIds(ch);
+        const all = await kickChannelVods(ch);
+        const vods = gta6Ids ? all.filter((v) => gta6Ids.has(v.id.toLowerCase())) : all;
+        if (gta6Ids && gta6Ids.size === 0) {
+          await log(`Kick/${ch}: حتى VOD مصنفة GTA VI — تجاوز`);
+          continue;
+        }
         for (const v of vods.slice(0, 5)) {
           if (!imported.has(v.url)) streamCands.push({ url: v.url, title: v.title, channel: `kick/${ch}`, durationSec: v.durationSec });
         }
@@ -201,17 +260,18 @@ export async function runWildSearchCycle(settings: StudioSettings): Promise<{ ru
         await log(`فشل البحث فـ Twitch/${ch}: ${(e as Error).message.slice(0, 100)}`);
       }
     }
-    // Topic filter is configurable: "gta" = GTA-only (old behaviour),
-    // "any" (default now) = universal content — useful or entertaining,
-    // anything that can go viral for a general audience.
-    // Even in "any" mode, boring formats (watch-alongs, movie streams,
-    // reactions, podcasts, just-chatting) are demoted — they cut poorly
-    // into Shorts and never hit 1k views.
-    const GTA_RE = /gta|grand theft auto|vi\b|online/i;
+    // Topic filter: "gta" = GTA VI ONLY (current channel rule — user locked
+    // the channel to GTA 6 content: funny fails, clutch, RP moments).
+    // Boring formats (watch-alongs, movies, reactions, podcasts) are demoted.
     const BORING_RE = /watch(ing)?|movie|film|react|reaction|podcast|just chatting|irl|unboxing|asmr|tutorial|study|documentary/i;
     const FUN_RE = /funny|fail|clutch|insane|epic|rage|highlight|speedrun|1v| clutch |ace|world record|wtf|chaos|lucky/i;
+    // Curated GTA channels: every VOD from these counts as GTA even when the
+    // title has no keyword (Arabic RP streamers title in Arabic/slang).
+    const curatedGtaChans = kickChans.concat(twitchChans); // all configured wild channels are GTA-focused
+    const isGtaVod = (v: { title: string; channel: string }) =>
+      GTA_RE.test(v.title) || curatedGtaChans.some((c) => v.channel.endsWith("/" + c));
     const candidates = (settings.wildTopic === "gta")
-      ? streamCands.filter((v) => GTA_RE.test(v.title))
+      ? streamCands.filter(isGtaVod)
       : streamCands;
     const onTopic = candidates.filter((v) => !BORING_RE.test(v.title));
     const fun = onTopic.filter((v) => FUN_RE.test(v.title));
@@ -315,6 +375,7 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
       await updateJob(jobId, { stage: "wild-frames", progress: 25 + Math.round((i / candidates.length) * 25), message: `💥 إطار ${i + 1}/${candidates.length}` });
     }
 
+    let glmAvailable = false;
     if (settings.aiEnabled) {
       await updateJob(jobId, { stage: "wild-ai", progress: 55, message: `💥 كنعيط لـ GLM (${settings.glmVisionModel}) باش يقيّم قيمة اللحظات المجنونة…` });
       const sample = batches
@@ -322,7 +383,8 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
         .sort((a, b) => scored[b.index].heuristic - scored[a.index].heuristic)
         .slice(0, 6);
       const evals = await evaluateWildFrames(sample, settings);
-      if (evals) {
+      if (evals && evals.length > 0) {
+        glmAvailable = true;
         for (const ev of evals) {
           const s = scored[ev.index];
           if (!s) continue;
@@ -331,21 +393,32 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
           s.final = Math.round(s.heuristic * 0.35 + ev.score * 0.65);
         }
         await updateJob(jobId, { stage: "wild-ai", progress: 66, message: `💥 GLM قيّم ${evals.length} لحظة` });
-      } else {
-        await updateJob(jobId, { stage: "wild-ai", progress: 66, message: "💥 GLM unavailable — heuristic only" });
+      }
+      // Entries the AI never scored keep heuristic-only weight (boosted) so a
+      // partial vision failure never empties the whole harvest.
+      const glmScoredCount = scored.filter((s) => s.glmScore != null).length;
+      for (const s of scored) if (s.glmScore == null) s.final = Math.max(s.final, Math.round(s.heuristic * 1.1));
+      if (glmScoredCount < 3) {
+        // Vision gateway mostly unavailable → soften the threshold.
+        for (const s of scored) s.final = Math.max(s.final, Math.round(s.heuristic * 1.1));
+        await updateJob(jobId, { stage: "wild-ai", progress: 66, message: `💥 GLM partial (${glmScoredCount}/6) — heuristic mode` });
       }
     }
 
     const topN = Math.max(1, Math.min(scored.length, settings.wildMaxShorts || 4));
+    const glmScoredCount = scored.filter((s) => s.glmScore != null).length;
+    const effectiveMin = glmScoredCount >= 3 ? settings.wildMinScore : Math.min(settings.wildMinScore, 45);
     const chosen = scored
       .slice()
-      .filter((s) => s.final >= Math.min(settings.wildMinScore, 90))
+      .filter((s) => s.final >= Math.min(effectiveMin, 90))
       .sort((a, b) => b.final - a.final)
       .slice(0, topN)
       .sort((a, b) => a.start - b.start);
     if (chosen.length === 0) {
+      const top = scored.slice().sort((a, b) => b.final - a.final).slice(0, 4)
+        .map((s) => `${s.start.toFixed(0)}s:${s.final}(h${s.heuristic}${s.glmScore != null ? `,ai${s.glmScore}` : ""})`).join(" ");
       await db.video.update({ where: { id: videoId }, data: { status: "analyzed" } });
-      await updateJob(jobId, { status: "completed", stage: "done", progress: 100, message: "💥 ماكاينش لحظات مجنونة كافية فهاد الفيديو (score واطي)" });
+      await updateJob(jobId, { status: "completed", stage: "done", progress: 100, message: `💥 ماكاينش لحظات كافية (min=${effectiveMin}) — أعلى: ${top}` });
       return;
     }
     await updateJob(jobId, { stage: "wild-cut", progress: 72, message: `💥 كنقص أفضل ${chosen.length} لحظة…` });
@@ -368,7 +441,9 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
           quality: settings.quality,
           subtitlesPath: null,
         });
-        await extractThumbnail(clipPath, thumbPath);
+        try { await extractThumbnail(clipPath, thumbPath); } catch (thumbErr) {
+          console.error(`[wild] thumbnail failed for ${clipId}: ${(thumbErr as Error).message}`);
+        }
         await db.wildClip.create({
           data: {
             videoId, startSec: c.start, endSec: c.end, path: clipPath, thumbPath,
@@ -382,22 +457,46 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
       await updateJob(jobId, { stage: "wild-cut", progress: 72 + Math.round((done / chosen.length) * 15), message: `💥 كليب WILD ${done}/${chosen.length}` });
     }
 
-    // metadata (wild tone, Arabic Darija, title-linted) — wording adapts:
+    // metadata (wild tone, MSA Arabic + English ONLY — never dialect/darija, title-linted):
     // GTA clips keep the GTA framing, general VODs get universal framing.
+    // Country targeting: append hashtags for the audience country of the
+    // source creator (top viewer geos: Iraq 23%, Algeria 15%, Saudi 14%).
     const clips = await db.wildClip.findMany({ where: { videoId } });
     const isGtaSource = GTA_RE.test(video.title || "") || GTA_RE.test(video.filename || "");
+    const CHANNEL_COUNTRY: Record<string, string[]> = {
+      yassplay: ["#المغرب", "#قراند_المغرب", "#GTAVI_Morocco"],
+      yassplaystv: ["#المغرب", "#قراند_المغرب", "#GTAVI_Morocco"],
+      lamouriilyes: ["#الجزائر", "#قراند_الجزائر", "#GTAVI_Algeria"],
+      "frl": ["#الجزائر", "#قراند_الجزائر", "#GTAVI_Algeria"],
+      saudcast: ["#السعودية", "#قراند_السعودية", "#GTAVI_Saudi"],
+      firas: ["#العراق", "#قراند_العراق", "#GTAVI_Iraq"],
+      mamkalo: ["#العراق", "#قراند_العراق", "#GTAVI_Iraq"],
+      absi: ["#الأردن", "#قراند_العرب", "#GTAVI_Arabic"],
+      "i1mila": ["#قراند_العرب", "#GTAVI_Arabic"],
+    };
+    const srcChannel = (video.sourceUrl.match(/kick\.com\/([^/]+)\//i)?.[1] || video.sourceUrl.match(/twitch\.tv\/([^/]+)/i)?.[1] || "").toLowerCase();
+    const countryTags = CHANNEL_COUNTRY[srcChannel] || [];
     for (const clip of clips) {
       const topicLabel = isGtaSource ? "GTA" : "بث مباشر / قيمنق";
       const context =
-        `كليب ترفيهي من ${topicLabel} ("${video.filename}")، ${Math.round(clip.endSec - clip.startSec)}s، يبدا فـ ${Math.round(clip.startSec)}s. ` +
+        `كليب ترفيهي من ${topicLabel} ("${video.filename}")، ${Math.round(clip.endSec - clip.startSec)}s، يبدأ عند ${Math.round(clip.startSec)}s. اكتب العنوان والوصف بالعربية الفصحى حصراً (لا دارجة ولا لهجة). ` +
         `نقطة الجنون/الإثارة ${Math.round(clip.score)}/100. ` +
         (clip.glmReason ? `النموذج لاحظ: ${clip.glmReason}.` : "");
       const meta = (await generateWildMetadata(context, settings)) ?? FALLBACK_WILD_METADATA;
+      // merge country hashtags first (targeting), keep GLM tags, cap 12
+      const mergedTags = [...countryTags, ...meta.hashtags.filter((t) => !countryTags.includes(t))].slice(0, 12);
+      const metaWithCountry = { ...meta, hashtags: mergedTags };
       const { clampTitle } = await import("@/lib/titleLint");
       await db.wildClip.update({
         where: { id: clip.id },
-        data: { title: clampTitle(meta.title), description: meta.description, hashtags: JSON.stringify(meta.hashtags) },
+        data: { title: clampTitle(metaWithCountry.title), description: metaWithCountry.description, hashtags: JSON.stringify(metaWithCountry.hashtags) },
       });
+    }
+
+    // ── 📦 TCSE (optional): move wild clips to Telegram storage when enabled ──
+    if (settings.tgStorageEnabled) {
+      for (const clip of clips) queueTcseUpload("wild", clip.id);
+      await updateJob(jobId, { stage: "wild-publish", message: "📦 كليبات WILD تزد للرفع لتيليجرام سحابي" });
     }
 
     // auto-publish to the ISOLATED wild channel
@@ -406,23 +505,32 @@ export async function runWildPipeline(videoId: string, jobId: string): Promise<v
       for (const clip of clips) {
         if (clip.score < settings.wildMinScore) continue;
         try {
+          // TCSE: restore from Telegram storage if the local copy was freed
+          const wildFilePath = (await ensureClipFileForPublish("wild", clip.id)).path;
+          // 🔒 visual gate — GTA VI ONLY (rejects CS2/Fortnite/etc.)
+          await assertGtaBeforePublish(wildFilePath, settings);
           let tags: string[] = [];
           try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
           if (!tags.includes("#Shorts")) tags.push("#Shorts");
           const { youtubeId } = await publishShortCreds(wildCreds(settings), {
-            filePath: clip.path,
-            title: clip.title || "لحظة ما كنتسناهاش 💥",
+            filePath: wildFilePath,
+            title: clip.title || "لحظة لا تُنسى 💥 | Unforgettable Moment",
             description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
             tags: tags.map((t) => t.replace(/^#/, "")),
             privacy: settings.wildYtPrivacy,
           });
           await db.wildClip.update({ where: { id: clip.id }, data: { youtubeId, publishedAt: new Date(), status: "approved" } });
+          await afterPublishCleanup("wild", clip.id);
           await db.wildRun.updateMany({
             where: { status: { in: ["running", "processing"] } },
             data: { published: { increment: 1 } },
           }).catch(() => undefined);
         } catch (pubErr) {
-          await updateJob(jobId, { stage: "wild-publish", message: `فشل نشر ${clip.id}: ${(pubErr as Error).message.slice(0, 200)}` });
+          const msg = (pubErr as Error).message;
+          if (msg.includes("GATE-ماشي-GTA")) {
+            await db.wildClip.update({ where: { id: clip.id }, data: { status: "rejected" } }).catch(() => undefined);
+          }
+          await updateJob(jobId, { stage: "wild-publish", message: `فشل نشر ${clip.id}: ${msg.slice(0, 200)}` });
         }
       }
     } else {
@@ -466,17 +574,22 @@ export async function wildTick(): Promise<{ processed: number; results: { id: st
   for (const clip of due) {
     try {
       if (!wildConnected(settings)) throw new Error("قناة WILD ماشي مربوطة");
+      // TCSE: restore from Telegram storage if the local copy was freed
+      const wildFilePath = (await ensureClipFileForPublish("wild", clip.id)).path;
+      // 🔒 visual gate — GTA VI ONLY (fail-closed: detection error => no publish)
+      await assertGtaBeforePublish(wildFilePath, settings);
       let tags: string[] = [];
       try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
       if (!tags.includes("#Shorts")) tags.push("#Shorts");
       const { youtubeId } = await publishShortCreds(wildCreds(settings), {
-        filePath: clip.path,
-        title: clip.title || "لحظة ما كنتسناهاش 💥",
+        filePath: wildFilePath,
+        title: clip.title || "لحظة لا تُنسى 💥 | Unforgettable Moment",
         description: `${clip.description || clip.title}\n\n${KOFI_LINE}\n\n${tags.join(" ")}`,
         tags: tags.map((t) => t.replace(/^#/, "")),
         privacy: settings.wildYtPrivacy,
       });
       await db.wildClip.update({ where: { id: clip.id }, data: { youtubeId, publishedAt: new Date(), scheduledAt: null, status: "approved" } });
+      await afterPublishCleanup("wild", clip.id);
       results.push({ id: clip.id, title: clip.title, ok: true, url: `https://youtube.com/shorts/${youtubeId}` });
     } catch (err) {
       const msg = (err as Error).message;
@@ -486,6 +599,10 @@ export async function wildTick(): Promise<{ processed: number; results: { id: st
         next.setHours(9, 20, 0, 0);
         await db.wildClip.update({ where: { id: clip.id }, data: { scheduledAt: next } }).catch(() => undefined);
         results.push({ id: clip.id, title: clip.title, ok: false, error: `quota وصل — تلغى لـ ${next.toISOString()}` });
+      } else if (msg.includes("GATE-ماشي-GTA")) {
+        // 🔒 wrong game (CS2/Rust/…) — reject so it never retries
+        await db.wildClip.update({ where: { id: clip.id }, data: { status: "rejected", scheduledAt: null } }).catch(() => undefined);
+        results.push({ id: clip.id, title: clip.title, ok: false, error: msg.slice(0, 200) });
       } else {
         results.push({ id: clip.id, title: clip.title, ok: false, error: msg.slice(0, 200) });
       }

@@ -8,6 +8,10 @@
 set -u
 export PATH="/home/z/.venv/bin:$PATH"
 
+# Sandbox recycles wipe pip packages — ensure yt-dlp impersonation deps exist.
+python3 -m yt_dlp --version >/dev/null 2>&1 || python3 -m pip install -q yt-dlp curl_cffi 2>/dev/null || true
+python3 -c "import curl_cffi" 2>/dev/null || python3 -m pip install -q curl_cffi 2>/dev/null || true
+
 log() { echo "[start-server $(date +%H:%M:%S)] $*"; }
 
 # ── 1. quick exit if already up ──
@@ -24,7 +28,7 @@ rsync -a \
   --exclude bun.lock --exclude package.json \
   /home/z/my-project/ /home/z/build-run/ 2>/dev/null
 cp /home/z/my-project/.env /home/z/build-run/.env 2>/dev/null || true
-grep -q "STORAGE_ROOT" /home/z/build-run/.env 2>/dev/null || echo 'STORAGE_ROOT=/home/z/my-project/storage' >> /home/z/build-run/.env
+grep -q "STORAGE_ROOT" /home/z/build-run/.env 2>/dev/null || echo 'STORAGE_ROOT=/home/z/build-run/storage' >> /home/z/build-run/.env
 # build-run keeps its OWN package.json/bun.lock/node_modules (installed once; deps rarely change)
 
 # ── 3. deps: install only when missing ──

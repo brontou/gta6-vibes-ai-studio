@@ -7,7 +7,10 @@ import {
 import { evaluateFrames, generateMetadata, FALLBACK_METADATA } from "./glm";
 import { publishShort, ytConnected } from "./youtubePublish";
 import { ensureLocalVideo, storageConfigured, queueStorageUpload } from "./storage";
+import { queueTcseUpload, ensureClipFileForPublish, afterPublishCleanup } from "./tcse/engine";
 import { assertNotKilled, clearKillGen, currentKillGen } from "./kill";
+import { getTranscript } from "./transcribe";
+import { writeClipAss, snapStartToSentence } from "./captions";
 import fs from "fs";
 
 /**
@@ -213,31 +216,60 @@ export async function runPipeline(videoId: string, jobId: string): Promise<void>
     });
 
     // ── CUT + 9:16 + BRANDING ──────────────────────────────────────────
+    // 🎬 Clips Kitty upgrade: one cached whisper pass powers word-synced
+    // captions + sentence-boundary start fitting for every clip.
+    let transcript: Awaited<ReturnType<typeof getTranscript>> = null;
+    if (settings.captionsEnabled) {
+      await updateJob(jobId, {
+        stage: "transcribe", progress: 72,
+        message: "Transcribing audio with faster-whisper (word timestamps, cached)…",
+      });
+      const { sha256File } = await import("./ffmpeg");
+      const sha = await sha256File(video.path).catch(() => "");
+      transcript = await getTranscript(video.path, sha || videoId, 0, 0);
+      await updateJob(jobId, {
+        stage: "transcribe", progress: 73,
+        message: transcript
+          ? `Transcript ready: ${transcript.words.length} words, language=${transcript.language}`
+          : "Transcription unavailable (model not ready) — cutting without captions.",
+        stagesLogAppend: { stage: "transcribe", progress: 73, message: transcript ? `whisper: ${transcript.words.length} words (${transcript.language})` : "whisper unavailable", ts: new Date().toISOString() },
+      });
+    }
     await db.clip.deleteMany({ where: { videoId } });
     let done = 0;
     for (const c of chosen) {
       assertNotKilled(killGen);
-      const clipId = `${videoId}_${c.start.toFixed(0)}s`;
+      // 🎬 sentence-boundary fitting: never start a Short mid-sentence
+      let startSec = c.start;
+      if (transcript && transcript.words.length > 3) {
+        startSec = snapStartToSentence(transcript.words, c.start, Math.max(0, c.start - 8));
+      }
+      const clipId = `${videoId}_${startSec.toFixed(0)}s`;
       const clipPath = `${CLIPS_DIR}/${clipId}.mp4`;
       const thumbPath = `${THUMBS_DIR}/${clipId}.jpg`;
       try {
+        // 🎬 word-synced captions from the cached transcript
+        const assPath = transcript && transcript.words.length > 3
+          ? writeClipAss(transcript, startSec, c.end, clipId)
+          : null;
         // Shorts guarantee: ALWAYS vertical 9:16 regardless of settings
         // (width > height would make YouTube classify the clip as a regular video)
         await cutVerticalClip({
           srcPath: video.path,
-          startSec: c.start,
+          startSec,
           endSec: c.end,
           outPath: clipPath,
           watermarkText: settings.watermarkText,
           outputWidth: Math.min(settings.outputWidth, settings.outputHeight),
           outputHeight: Math.max(settings.outputWidth, settings.outputHeight),
           quality: settings.quality,
-          subtitlesPath: null,
+          subtitlesPath: assPath,
+          framing: settings.verticalFraming === "blur" ? "blur" : "crop",
         });
         await extractThumbnail(clipPath, thumbPath);
         await db.clip.create({
           data: {
-            videoId, startSec: c.start, endSec: c.end,
+            videoId, startSec, endSec: c.end,
             path: clipPath, thumbPath, score: c.final, status: "pending",
           },
         });
@@ -283,17 +315,20 @@ export async function runPipeline(videoId: string, jobId: string): Promise<void>
       });
       for (const clip of clips) {
         try {
+          // TCSE: if the clip lives only in Telegram storage, restore+verify it first
+          const { path: clipFilePath } = await ensureClipFileForPublish("main", clip.id);
           let tags: string[] = [];
           try { tags = JSON.parse(clip.hashtags || "[]"); } catch { /* ignore */ }
           if (!tags.includes("#Shorts")) tags.push("#Shorts");
           const { youtubeId } = await publishShort(settings, {
-            filePath: clip.path,
+            filePath: clipFilePath,
             title: clip.title || "GTA 6 VIBES Short",
             description: `${clip.description || clip.title}\n\n${tags.join(" ")}`,
             tags: tags.map((t) => t.replace(/^#/, "")),
             privacy: settings.ytPrivacy,
           });
           await db.clip.update({ where: { id: clip.id }, data: { youtubeId, publishedAt: new Date() } });
+          await afterPublishCleanup("main", clip.id);
           await updateJob(jobId, {
             stagesLogAppend: { stage: "publish", progress: 95, message: `Published Short https://youtube.com/shorts/${youtubeId}`, ts: new Date().toISOString() },
           });
@@ -313,6 +348,18 @@ export async function runPipeline(videoId: string, jobId: string): Promise<void>
         stagesLogAppend: { stage: "upload", progress: 97, message: "External storage upload queued", ts: new Date().toISOString() },
       });
       queueStorageUpload(videoId, settings.storageDeleteLocalAfterUpload);
+    }
+
+    // ── 📦 Telegram Cloud Storage (optional, ON-DEMAND): move clips off-disk ──
+    // Strict no-op unless the user enabled the feature in the dashboard.
+    if (settings.tgStorageEnabled) {
+      const freshClips = await db.clip.findMany({ where: { videoId } });
+      await updateJob(jobId, {
+        stage: "tg-upload", progress: 97,
+        message: `Telegram Cloud Storage enabled — queuing ${freshClips.length} clips for chunked upload…`,
+        stagesLogAppend: { stage: "tg-upload", progress: 97, message: "TCSE chunked uploads queued", ts: new Date().toISOString() },
+      });
+      for (const clip of freshClips) queueTcseUpload("main", clip.id);
     }
 
     // ── TMP CLEANUP: remove temp dirs older than the configured window ──
